@@ -237,6 +237,17 @@ llevan `flow_id` = id de la tirada, y la tirada informa de un salto Model_Drift 
 y otro al terminar (respuesta o error, con invocaciones y duración). Uno por tirada, no por caso,
 para no inundar el monitor. Si el monitor no contesta, la tirada no se entera.
 
+**0.4.7 — plan de cambios del 13-nov-2026.**
+- Una métrica **bloqueante** excedida da `blocked` (y el CLI sale con 3) aunque otra mejore; antes salía
+  `trade_off_detected` con código 0.
+- `max_regressed_cases` en la política: un solo caso con regresión relevante puede bloquear aunque la media aguante.
+  Una regla `blocking`/`warning` sin ninguna tolerancia se rechaza al cargar; `max_increase_pct` en la forma
+  explícita es una fracción (máx. 5.0): un `15` ahí se rechaza.
+- `numeric_close` entiende miles (`1.234,56`, `1,234.56`) y descarta fechas y horas.
+- SQL del modelo: solo lectura de verdad (sin `ATTACH`/`PRAGMA`), plazo de 5 s, fichero liberado y `1` = `1.0`.
+- Citas: URL comparadas sin distinguir host, barra final ni fragmento. Abstención con más frases y espacios normalizados.
+- Sin `LOCALAPPDATA` (fuera de Windows) la conexión con Core se busca en `~/.ai_os_core`, como la deja Core.
+
 **0.4.6 — Broker 2.12.**
 - **Semilla:** la versión del contrato se comparaba como texto, y `"2.12" >= "2.9"` da falso. Contra un Broker
   que no anunciara `execution_fingerprint`, se apagaba la semilla y la tirada se declaraba no
