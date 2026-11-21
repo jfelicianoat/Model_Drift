@@ -23,6 +23,7 @@ from model_drift.system1_contracts import System1Config
 
 ENV_TOKEN = "MODEL_DRIFT_BROKER_TOKEN"
 ENV_BASE_URL = "MODEL_DRIFT_BROKER_URL"
+CORE_ENV_DISABLED = "MODEL_DRIFT_CORE_DISABLED"
 DEFAULT_PATH = Path("model_drift.yaml")
 
 
@@ -35,12 +36,17 @@ class AppConfig(BaseModel):
     #: AI OS Core, el director del ecosistema. Vacío: la app funciona sin él.
     #: También MODEL_DRIFT_CORE_URL; el token solo por MODEL_DRIFT_CORE_TOKEN.
     core_url: str | None = None
+    #: Sin `core_url`, la app usa Core igualmente si encuentra el fichero de conexión que
+    #: Core deja al arrancar (%LOCALAPPDATA%/AIOSCore/conexion). `false` lo apaga del todo:
+    #: útil para pruebas y para trabajar sin director. También MODEL_DRIFT_CORE_DISABLED=1.
+    core_enabled: bool = True
     database: str = "state/model_drift.sqlite"
     reports_dir: str = "informes"
     suites_dir: str = "suites"
     relations_dir: str = "relaciones"
 
-    repetitions: int = 3
+    #: Menos de 5 no permite concluir nada: el contraste exacto tiene un suelo.
+    repetitions: int = 5
     temperature: float | None = 0.0
     seed: int | None = 1234
     budget_usd: float | None = None
@@ -76,7 +82,13 @@ class AppConfig(BaseModel):
         )
 
     def core_settings(self) -> tuple[str, str | None] | None:
-        """URL y token de Core: entorno o yaml y, si faltan, los que deja Core al arrancar."""
+        """URL y token de Core: entorno o yaml y, si faltan, los que deja Core al arrancar.
+
+        Que Core se active solo por estar instalado es deliberado (nadie pega tokens), pero
+        se puede apagar con `core_enabled: false` o MODEL_DRIFT_CORE_DISABLED=1.
+        """
+        if not self.core_enabled or os.environ.get(CORE_ENV_DISABLED, "").strip() in {"1", "true", "sí", "si"}:
+            return None
         url = os.environ.get(CORE_ENV_URL) or self.core_url
         token = os.environ.get(CORE_ENV_TOKEN) or None
         found = core_connection()
@@ -95,7 +107,9 @@ class AppConfig(BaseModel):
         distinguir dos modelos homónimos en despliegues distintos, y una
         comparación que se equivoque de destino no compara nada.
         """
-        partes = raw.split("/")
+        # El nombre del modelo puede llevar «/» (LM Studio y NVIDIA usan «org/modelo»):
+        # solo las dos primeras barras separan proveedor y despliegue (auditoría 18-nov, H-05).
+        partes = raw.strip().split("/", 2)
         if len(partes) != 3 or not all(partes):
             raise ValueError(
                 f"referencia de modelo inválida: {raw!r}. Formato: proveedor/despliegue/modelo "

@@ -1,0 +1,17 @@
+Base: run-20261119-020009-a1b736 · ollama/local/viejo:1b
+Candidata: run-20261119-020011-cc39e1 · ollama/local/nuevo:1b
+
+Tiradas comparables: mismo instrumento de evaluación.
+Veredicto: Bloqueado — Bloqueado por: execution_success_rate. 1 caso(s) dejaron de producir salida o la producen bastante menos: distractor-01.
+Con 6 casos comparados no se alcanza potencia suficiente para detectar ninguna degradación con garantías: la ausencia de señal no es evidencia de ausencia.
+Casos 8 · comparados 6 · indeterminados 0 · no aplicables 2
+
+Casos que DEJARON DE RESPONDER (fallo de ejecución, no de calidad):
+  - distractor-01: dejó de producir salida evaluable (5 repeticiones sin salida)
+
+Casos que no aplican (no cuentan como indeterminados):
+  - factura-json-01: no aplica: el Broker no ha comprobado si el modelo soporta json_mode
+  - factura-json-02: no aplica: el Broker no ha comprobado si el modelo soporta json_mode
+
+Regresiones relevantes:
+  - distractor-01 [execution_success_rate] 1 -> 0 (sin taxonomía)

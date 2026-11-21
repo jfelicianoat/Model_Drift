@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import time
 import uuid
+from collections.abc import Callable
 from typing import Any
 
 from model_drift.broker_client.huella import HuellaMixin, _huella_publicada
@@ -141,7 +142,15 @@ class InvocacionMixin(HuellaMixin):
                 )
                 cuerpo.pop("prompt_compression", None)
                 respuesta = self._request("POST", "/api/v1/tasks", json=cuerpo)
-            elif error.status_code == 422 and self.config.supports_learning_exclusion:
+            elif (
+                error.status_code == 422
+                and self.config.supports_learning_exclusion
+                and "exclude_from_model_learning" in str(error)
+                and not self.learning_exclusion_announced
+            ):
+                # Solo un 422 que NOMBRA la bandera, y solo si /capabilities no la anunció:
+                # cualquier otro 422 (prompt largo, parámetro inválido) dejaba antes el resto
+                # de la tirada sin exclusión (auditoría 18-nov, H-04).
                 self.config.supports_learning_exclusion = False
                 self._declare_missing(
                     "aislamiento del aprendizaje: el Broker no admite exclude_from_model_learning "
@@ -261,15 +270,30 @@ class InvocacionMixin(HuellaMixin):
             return podadas[0]
         return PromptCompression.off
 
-    def _poll(self, task_id: str) -> TaskState:
+    def cancel_task(self, task_id: str) -> None:
+        """Cancela la tarea en el Broker (`DELETE /api/v1/tasks/{id}`, idempotente).
+
+        Se llama al abandonarla —cancelación del usuario o plazo propio agotado— para
+        que no siga ocupando la cola y el modelo. Si el Broker no contesta, no se insiste.
+        """
+        try:
+            self._request("DELETE", f"/api/v1/tasks/{task_id}")
+        except BrokerError:
+            pass
+
+    def _poll(self, task_id: str, should_cancel: Callable[[], bool] | None = None) -> TaskState:
         limite = time.monotonic() + self.config.max_wait_seconds
         while True:
             estado = TaskState.model_validate(self._request("GET", f"/api/v1/tasks/{task_id}").json())
             if estado.is_terminal:
                 return estado
+            if should_cancel is not None and should_cancel():
+                self.cancel_task(task_id)
+                raise BrokerError(f"la tarea {task_id} se canceló a petición del usuario", code="CANCELLED")
             if time.monotonic() > limite:
+                self.cancel_task(task_id)
                 raise BrokerError(
-                    f"la tarea {task_id} no terminó en {self.config.max_wait_seconds:.0f} s",
+                    f"la tarea {task_id} no terminó en {self.config.max_wait_seconds:.0f} s y se canceló",
                     code="MODEL_DRIFT_TIMEOUT",
                 )
             time.sleep(self.config.poll_interval_seconds)
@@ -287,8 +311,13 @@ class InvocacionMixin(HuellaMixin):
         json_schema: dict[str, Any] | None = None,
         timeout_seconds: int | None = None,
         cloud_allowed: bool | None = None,
+        should_cancel: Callable[[], bool] | None = None,
     ) -> InvocationOutcome:
-        """Ejecuta una invocación y devuelve salida cruda más telemetría."""
+        """Ejecuta una invocación y devuelve salida cruda más telemetría.
+
+        `should_cancel` se consulta mientras se espera a la tarea: cancelar no tiene que
+        esperar a que termine una invocación que puede durar minutos.
+        """
         params = params or {}
         cuerpo = self._build_request(
             prompt=prompt,
@@ -305,7 +334,7 @@ class InvocacionMixin(HuellaMixin):
         arranque = time.monotonic()
         try:
             task_id = self._submit(cuerpo)
-            estado = self._poll(task_id)
+            estado = self._poll(task_id, should_cancel)
         except BrokerError as error:
             return InvocationOutcome(
                 task_id="",

@@ -206,8 +206,8 @@ def test_el_detalle_de_la_tirada_enseña_la_huella_y_su_procedencia(ventana) -> 
     app.tabla_tiradas.selection_set(ids[0])
     app._mostrar_detalle_tirada()
     texto = app.detalle_tirada.get("1.0", "end")
-    assert "reproducibilidad_exacta" in texto
-    assert "no_demostrada" in texto, "nadie ha reproducido una tirada anterior"
+    assert "Reproducibilidad exacta" in texto
+    assert "no demostrada" in texto, "nadie ha reproducido una tirada anterior"
     assert "chat_template" in texto and "verificado" in texto
     assert "declarado" in texto
     # Lo que el Broker no pudo dar sigue saliendo como ausente.
@@ -231,7 +231,7 @@ def test_comparar_pinta_la_tabla_y_genera_el_informe(ventana) -> None:  # type: 
     assert str(app.boton_informe["state"]) == "normal"
 
     # La suite se recupera del manifiesto: los casos tienen evidencia.
-    evidencias = {app.tabla_casos.item(fila, "values")[4] for fila in filas}
+    evidencias = {app.tabla_casos.item(fila, "values")[6] for fila in filas}
     assert "oraculo_determinista" in evidencias
 
 
@@ -312,14 +312,21 @@ def test_lanzar_sin_modelos_avisa_en_vez_de_reventar(ventana, dialogos) -> None:
 
 
 def _drenar(app) -> None:  # type: ignore[no-untyped-def]
-    """Ejecuta el trabajo pendiente y vacía la cola, como haría el bucle de Tk."""
-    if app.hilo is not None:
-        app.hilo.join(timeout=30)
-    try:
-        while True:
-            app._atender(app.cola.get_nowait())
-    except queue.Empty:
-        pass
+    """Ejecuta el trabajo pendiente y vacía la cola, como haría el bucle de Tk.
+
+    Itera porque un mensaje puede arrancar otro trabajo (el lanzamiento tiene dos fases:
+    sondeo del Broker y tirada).
+    """
+    for _ in range(20):
+        if app.hilo is not None:
+            app.hilo.join(timeout=30)
+        try:
+            while True:
+                app._atender(app.cola.get_nowait())
+        except queue.Empty:
+            pass
+        if (app.hilo is None or not app.hilo.is_alive()) and app.cola.empty():
+            break
 
 
 def test_ningun_hilo_de_trabajo_toca_un_widget(ventana, dialogos, monkeypatch) -> None:  # type: ignore[no-untyped-def]
@@ -692,7 +699,7 @@ def test_inc02_token_rechazado_se_ve_en_la_ventana(ventana, dialogos) -> None:  
     assert app.progreso["value"] == 0, "INC-10: nada de barra llena y verde"
 
     run_id = app.tabla_tiradas.get_children()[0]
-    assert app.tabla_tiradas.item(run_id, "values")[5] == "failed"
+    assert app.tabla_tiradas.item(run_id, "values")[1] == "fallida"
     assert all(run != run_id for run, _ in app._opciones_comparar.values()), "no se ofrece para comparar"
     app.tabla_tiradas.selection_set(run_id)
     app._mostrar_detalle_tirada()
@@ -817,7 +824,7 @@ def test_inc07_la_fecha_de_las_tiradas_es_local(ventana) -> None:  # type: ignor
     with Database(app.config_app.database) as db:
         fila = db.query_one("SELECT created_at FROM run WHERE run_id = ?", (ids[0],))
     assert fila is not None
-    assert app.tabla_tiradas.item(ids[0], "values")[1] == fecha_local(fila["created_at"])
+    assert app.tabla_tiradas.item(ids[0], "values")[2] == fecha_local(fila["created_at"])
 
 
 def test_p3_16_la_tabla_y_la_lista_dicen_por_que_estan_vacias(ventana) -> None:  # type: ignore[no-untyped-def]
@@ -862,3 +869,218 @@ def test_ob03_la_eleccion_y_el_registro_sobreviven_al_cierre(ventana, raiz) -> N
         assert "una línea que tiene que quedar en disco" in registro
     finally:
         otra.cerrar()
+
+
+# --------------------------------------------------------------------------
+# Auditoría 18-nov-2026: lo que se corrigió en la ventana
+# --------------------------------------------------------------------------
+
+
+def test_h05_un_modelo_con_barra_en_el_nombre_se_puede_medir(ventana, dialogos) -> None:  # type: ignore[no-untyped-def]
+    app, ruta_suite, _ = ventana
+    broker = FakeBroker()
+    broker.add_model("lmstudio/local/qwen/qwen3.8-27b")
+    broker.respond_fixed("lmstudio/local/qwen/qwen3.8-27b", '{"a": 1}')
+    app._cliente = lambda base_url="", token="": broker.client()  # type: ignore[assignment]
+    app.refrescar_catalogo()
+    _drenar(app)
+    app.seleccionados = {"lmstudio/local/qwen/qwen3.8-27b"}
+    app.var_suite.set(str(ruta_suite))
+    app.lanzar_tirada()
+    _drenar(app)
+    assert dialogos["error"] == [], dialogos["error"]
+    assert "Terminada:" in app.registro.get("1.0", "end")
+
+
+def test_h12_lanzar_no_bloquea_la_ventana_mientras_se_sondea_el_broker(ventana) -> None:  # type: ignore[no-untyped-def]
+    import time
+
+    app, ruta_suite, _ = ventana
+    broker = FakeBroker()
+    broker.add_model(MODELO.key)
+    broker.respond_fixed(MODELO.key, '{"a": 1}')
+    lento = broker.client()
+    original = lento.probe_contract
+
+    def sondeo_lento():  # type: ignore[no-untyped-def]
+        time.sleep(1.5)
+        return original()
+
+    lento.probe_contract = sondeo_lento  # type: ignore[method-assign]
+    app._cliente = lambda base_url="", token="": lento  # type: ignore[assignment]
+    app.seleccionados = {MODELO.key}
+    app.var_suite.set(str(ruta_suite))
+    inicio = time.monotonic()
+    app.lanzar_tirada()
+    assert time.monotonic() - inicio < 0.5, "el sondeo volvió a hacerse en el hilo de Tk"
+    _drenar(app)
+
+
+def test_h03_cerrar_con_una_tirada_en_marcha_conserva_lo_medido(ventana, dialogos) -> None:  # type: ignore[no-untyped-def]
+    import time
+
+    import httpx
+
+    app, ruta_suite, _ = ventana
+
+    class Lento(FakeBroker):
+        def handler(self, request):  # type: ignore[no-untyped-def]
+            if request.method == "GET" and request.url.path.startswith("/api/v1/tasks/"):
+                time.sleep(0.05)
+            return super().handler(request)
+
+    broker = Lento()
+    broker.add_model(MODELO.key)
+    broker.respond_fixed(MODELO.key, '{"a": 1}')
+    app._cliente = lambda base_url="", token="": broker.client()  # type: ignore[assignment]
+    app.seleccionados = {MODELO.key}
+    app.var_suite.set(str(ruta_suite))
+    app.var_repeticiones.set("20")
+    app.lanzar_tirada()
+    app.hilo.join(timeout=10)  # el sondeo
+    app._atender(app.cola.get_nowait())  # arranca la tirada
+    time.sleep(0.4)
+    app.cancelar.set()  # lo que hace _al_cerrar tras «Sí»
+    app.hilo.join(timeout=30)
+    from model_drift.db import Database
+
+    with Database(app.config_app.database) as db:
+        fila = db.query("SELECT run_id, status FROM run ORDER BY created_at DESC LIMIT 1")[0]
+        n = db.query_one("SELECT COUNT(*) AS n FROM invocation WHERE run_id = ?", (fila["run_id"],))["n"]
+    assert fila["status"] == "aborted" and n > 0, (dict(fila), n)
+    assert isinstance(httpx, object)
+
+
+def test_e1_reanudar_desde_la_ventana(ventana, dialogos) -> None:  # type: ignore[no-untyped-def]
+    from model_drift.cases import load_suite
+    from model_drift.db import Database
+    from model_drift.runner import RunConfig, Runner
+
+    app, ruta_suite, _ = ventana
+    broker = FakeBroker()
+    broker.add_model(MODELO.key)
+    broker.respond_fixed(MODELO.key, '{"a": 1}')
+    app._cliente = lambda base_url="", token="": broker.client()  # type: ignore[assignment]
+    vistas = {"n": 0}
+
+    def cancelar() -> bool:
+        vistas["n"] += 1
+        return vistas["n"] > 3
+
+    with Database(app.config_app.database) as db:
+        corte = Runner(broker.client(), load_suite(ruta_suite), db=db, config=RunConfig(repetitions=5)).run(
+            [MODELO], should_cancel=cancelar)
+    run_id = corte.run_id
+    app.refrescar_tiradas()
+    app.tabla_tiradas.selection_set(run_id)
+    app.reanudar_tirada()
+    _drenar(app)
+    with Database(app.config_app.database) as db:
+        assert db.query_one("SELECT status FROM run WHERE run_id = ?", (run_id,))["status"] == "completed"
+    assert dialogos["error"] == []
+
+
+
+def test_e1_reanudar_sin_seleccion_o_de_una_tirada_completa_avisa(ventana, dialogos) -> None:  # type: ignore[no-untyped-def]
+    app, _, ids = ventana
+    app.tabla_tiradas.selection_remove(*app.tabla_tiradas.selection())
+    app.reanudar_tirada()
+    app.tabla_tiradas.selection_set(ids[0])
+    app.reanudar_tirada()
+    assert len(dialogos["info"]) == 2
+
+
+def test_h16_revalidar_system1_tiene_su_propio_boton(ventana, dialogos, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    import model_drift.gui.calibration as calibracion
+
+    app, _, _ = ventana
+    broker = FakeBroker()
+    broker.add_model(MODELO.key)
+    app._cliente = lambda base_url="", token="": broker.client()  # type: ignore[assignment]
+    llamadas: list[object] = []
+    monkeypatch.setattr(calibracion, "revalidate_changed", lambda *a, **k: llamadas.append(k) or [])
+    app.revalidar_system1()
+    _drenar(app)
+    assert llamadas and "cancel" in llamadas[0], dialogos["error"]
+    assert "nada que repetir" in app.cal_summary.get("1.0", "end")
+
+
+def test_r6_si_el_broker_no_contesta_se_pregunta_antes_de_lanzar(ventana, dialogos, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    from tkinter import messagebox
+
+    app, ruta_suite, _ = ventana
+    broker = FakeBroker()
+    broker.add_model(MODELO.key)
+    cliente = broker.client()
+    cliente.probe_contract = lambda: {"learning_exclusion": True}  # type: ignore[method-assign]
+    cliente.capabilities_read = False
+    app._cliente = lambda base_url="", token="": cliente  # type: ignore[assignment]
+    monkeypatch.setattr(messagebox, "askyesno", lambda t, m, **_: dialogos["pregunta"].append(m) or False)
+    app.seleccionados = {MODELO.key}
+    app.var_suite.set(str(ruta_suite))
+    tiradas = len(app.tabla_tiradas.get_children())
+    app.lanzar_tirada()
+    _drenar(app)
+    assert any("no se pudo leer" in p.lower() for p in dialogos["pregunta"]), dialogos["pregunta"]
+    assert len(app.tabla_tiradas.get_children()) == tiradas, "contestando «No» no se lanza nada"
+
+
+def test_r6_consultar_catalogo_no_revalida_y_revalidar_pide_confirmacion(ventana, dialogos, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    import model_drift.calibration.runner as calibracion_runner
+    import model_drift.gui.calibration as calibracion
+
+    app, _, _ = ventana
+    broker = FakeBroker()
+    broker.add_model(MODELO.key)
+    app._cliente = lambda base_url="", token="": broker.client()  # type: ignore[assignment]
+    llamadas: list[object] = []
+    monkeypatch.setattr(calibracion_runner, "revalidate_changed", lambda *a, **k: llamadas.append(k) or [])
+    monkeypatch.setattr(calibracion, "revalidate_changed", lambda *a, **k: llamadas.append(k) or [])
+    app.refrescar_catalogo()
+    _drenar(app)
+    assert llamadas == [], "consultar el catálogo no debe repetir calibraciones"
+    app.revalidar_system1()
+    _drenar(app)
+    assert any("Se repetirán" in p for p in dialogos["pregunta"]) and len(llamadas) == 1
+
+
+def test_r6_la_tabla_de_comparacion_pone_lo_grave_primero(ventana) -> None:  # type: ignore[no-untyped-def]
+    from model_drift.comparison import ComparisonReport
+    from model_drift.domain import ChangeStatus, ComparisonOutcome
+    from model_drift.manifest import ComparabilityReport
+
+    app, _, _ = ventana
+    filas = [
+        ComparisonOutcome(case_id="a", metric="latency_ms", change_status=ChangeStatus.sin_cambio_observable),
+        ComparisonOutcome(case_id="b", metric="pass_rate", change_status=ChangeStatus.indeterminado),
+        ComparisonOutcome(case_id="z", metric="latency_ms", change_status=ChangeStatus.fallo_nuevo),
+    ]
+    informe = ComparisonReport(baseline_run_id="x", candidate_run_id="y",
+                               comparability=ComparabilityReport(comparable=True), outcomes=filas)
+    app.solo_cambios.set(False)
+    app.ultimo_informe = informe
+    app._pintar_casos(informe)
+    orden = [app.tabla_casos.item(i, "values")[0] for i in app.tabla_casos.get_children()]
+    assert orden == ["z", "b", "a"]
+    assert app.tabla_casos.item(app.tabla_casos.get_children()[0], "tags") == ("fallo",)
+    assert app.tabla_casos.item(app.tabla_casos.get_children()[2], "values")[5] == "—"
+    app.solo_cambios.set(True)
+    app._repintar_casos()
+    assert [app.tabla_casos.item(i, "values")[0] for i in app.tabla_casos.get_children()] == ["z", "b"]
+
+
+def test_r6_cerrar_con_trabajo_cancela_y_espera(ventana, dialogos, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    import threading
+
+    app, _, _ = ventana
+    soltar = threading.Event()
+    app.hilo = threading.Thread(target=lambda: soltar.wait(5), daemon=True)
+    app.hilo.start()
+    cerradas: list[bool] = []
+    monkeypatch.setattr(app, "cerrar", lambda: cerradas.append(True))
+    app._al_cerrar()
+    assert app.cancelar.is_set() and not cerradas, "no se cierra mientras el hilo vive"
+    soltar.set()
+    app.hilo.join(timeout=5)
+    app._esperar_y_cerrar(limite=1)
+    assert cerradas == [True]

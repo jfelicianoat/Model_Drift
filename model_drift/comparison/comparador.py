@@ -25,6 +25,8 @@ from model_drift.domain import (
     ChangeStatus,
     Comparability,
     ComparisonOutcome,
+    EvidenceKind,
+    RunVerdict,
 )
 from model_drift.judge import Judge
 from model_drift.manifest import ComparabilityReport, compare_manifests
@@ -60,10 +62,13 @@ class _Recuento:
     comparados: int = 0
 
     def anotar(self, case_id: str, estado: ChangeStatus, base: CaseOutcome | None, cand: CaseOutcome | None) -> None:
-        if estado is ChangeStatus.indeterminado:
-            self.indeterminados.add(case_id)
-        if (base and base.is_not_applicable) or (cand and cand.is_not_applicable):
+        no_aplica = bool((base and base.is_not_applicable) or (cand and cand.is_not_applicable))
+        if no_aplica:
+            # «No aplica» es capacidad ausente, no falta de conclusión: se cuenta aparte
+            # y no empuja la proporción de indeterminados (auditoría 18-nov, H-11).
             self.no_aplica.add(case_id)
+        elif estado is ChangeStatus.indeterminado:
+            self.indeterminados.add(case_id)
         if (base and base.is_unstable) or (cand and cand.is_unstable):
             self.inestables.add(case_id)
 
@@ -79,6 +84,8 @@ class _Contexto:
     comparabilidad: ComparabilityReport
     judged: set[str]
     judge_calibrated: bool
+    #: case_id -> «mejora» | «regresion» | «cambio_neutro», según el juez (candidata frente a base).
+    judge_verdicts: dict[str, str]
 
     @property
     def comparable(self) -> bool:
@@ -93,6 +100,7 @@ def compare_runs(
     policy: RegressionPolicy | None = None,
     judge_calibrated: bool = False,
     judged_cases: set[str] | None = None,
+    judge_verdicts: dict[str, str] | None = None,
     system1: System1Config | None = None,
     broker: BrokerClient | None = None,
     judge: Judge | None = None,
@@ -109,8 +117,9 @@ def compare_runs(
             baseline_model_key=baseline.model_key,
             candidate_model_key=candidate.model_key,
         ),
-        judged=judged_cases or set(),
+        judged=(judged_cases or set()) | set(judge_verdicts or {}),
         judge_calibrated=judge_calibrated,
+        judge_verdicts=dict(judge_verdicts or {}),
     )
     recuento = _Recuento()
 
@@ -208,6 +217,15 @@ def _outcome_de_caso(
         if efecto is not None
         else (ChangeDirection.sin_direccion, None, None)
     )
+    veredicto_juez = contexto.judge_verdicts.get(case_id)
+    if veredicto_juez is not None and evidencia.kind is EvidenceKind.juez_calibrado:
+        # La dirección la da el juez, no el signo de la métrica: que la salida deje de
+        # coincidir con la histórica (1 -> 0) no dice si empeoró.
+        if estado is ChangeStatus.cambio_significativo:
+            direccion = ChangeDirection(veredicto_juez)
+            tipo_evidencia, confianza = evidencia.kind, evidencia.confidence
+    elif veredicto_juez is not None and estado is ChangeStatus.cambio_significativo:
+        notas.append(f"juez sin calibrar: opina «{veredicto_juez}», pero no aporta dirección")
     sin_evidencia = evidencia.kind is None and estado is ChangeStatus.cambio_significativo
     if direccion is ChangeDirection.sin_direccion and sin_evidencia:
         notas.append(evidencia.detail)
@@ -312,9 +330,25 @@ def _informe(
 ) -> ComparisonReport:
     """Cierra el informe: potencia, veredicto y aviso de comparabilidad."""
     total_casos = len({item.case_id for item in outcomes})
+    # Los casos que solo tienen «no aplica» no entran en el denominador de la proporción.
+    medibles = total_casos - len(recuento.no_aplica - recuento.indeterminados)
     mde = minimum_detectable_effect(n_cases=recuento.comparados) if recuento.comparados else None
 
     notas: list[str] = []
+    for rotulo, resultados in (("base", contexto.baseline), ("candidata", contexto.candidate)):
+        version = next((i.version for i in resultados.manifest.instruments if i.id == "model_drift"), None)
+        if version is not None and _version(version) < (0, 5, 0):
+            # Revisión 19-nov, R-5: los datos guardados no se pueden reparar.
+            notas.append(
+                f"La tirada {rotulo} es anterior a Model_Drift 0.5.0 ({version}): sus latencias, costes y tokens "
+                "incluyen invocaciones fallidas y no mide execution_success_rate. Repite la tirada para "
+                "comparar con las reglas actuales."
+            )
+    if recuento.no_aplica and medibles < len(recuento.no_aplica):
+        notas.append(
+            f"Solo {medibles} de {total_casos} casos son medibles con estos modelos; {len(recuento.no_aplica)} no "
+            "aplican. El veredicto se apoya en muy pocos casos."
+        )
     if not contexto.comparable:
         notas.append(
             "Los manifiestos difieren: no se puede atribuir al modelo ninguna diferencia observada. "
@@ -322,17 +356,22 @@ def _informe(
         )
     notas.extend(contexto.comparabilidad.fingerprint_notes)
 
+    veredicto = evaluate_policy(
+        por_metrica,
+        contexto.policy,
+        total_cases=medibles,
+        indeterminate_cases=len(recuento.indeterminados),
+    )
+    if total_casos and medibles == 0:
+        # Sin un solo caso medible no hay veredicto que dar (revisión 19-nov, R-4).
+        veredicto.verdict = RunVerdict.indeterminado
+        veredicto.reasons.append("ningún caso es medible con estos modelos: todos «no aplican»")
     return ComparisonReport(
         baseline_run_id=contexto.baseline.run_id,
         candidate_run_id=contexto.candidate.run_id,
         comparability=contexto.comparabilidad,
         outcomes=outcomes,
-        verdict=evaluate_policy(
-            por_metrica,
-            contexto.policy,
-            total_cases=total_casos,
-            indeterminate_cases=len(recuento.indeterminados),
-        ),
+        verdict=veredicto,
         n_cases=total_casos,
         n_compared=recuento.comparados,
         # Todas las cuentas van en la misma unidad —casos— para que el informe
@@ -343,3 +382,8 @@ def _informe(
         minimum_detectable_effect=mde,
         notes=notas,
     )
+
+
+def _version(texto: str) -> tuple[int, ...]:
+    """«0.4.7» -> (0, 4, 7). Lo que no sea un número cuenta como 0."""
+    return tuple(int(parte) if parte.isdigit() else 0 for parte in str(texto).split(".")[:3])

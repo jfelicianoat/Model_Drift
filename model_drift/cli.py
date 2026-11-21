@@ -26,19 +26,22 @@ import sys
 from datetime import datetime
 from pathlib import Path
 
+from model_drift.accesible import interactivo
 from model_drift.broker_client import BrokerClient
 from model_drift.broker_contracts import ModelCatalogEntry
 from model_drift.calibration.models import CalibrationPlan
 from model_drift.calibration.runner import export_distilled, revalidate_changed, run_calibration, save_artifacts
-from model_drift.cases import load_suite
+from model_drift.cases import Suite, load_suite
 from model_drift.comparison import RunResults, compare_runs
 from model_drift.comparison.service import compare_configured
 from model_drift.config import AppConfig
 from model_drift.db import Database
 from model_drift.domain import CaseOutcome, RunVerdict
+from model_drift.embeddings import BrokerEmbedder
 from model_drift.external_treatments import load_external_treatments
+from model_drift.judge import Judge, JudgeConfig, guardar_calibracion
 from model_drift.manifest import RunManifest
-from model_drift.metamorphic import load_relations
+from model_drift.metamorphic import MetamorphicRelation, load_relations
 from model_drift.policy import RegressionPolicy
 from model_drift.report import render_calibration_summary, render_text_summary, write_comparison
 from model_drift.runner import RunConfig, Runner
@@ -119,7 +122,13 @@ def _tri(value: bool | None) -> str:
 def cmd_ejecutar(args: argparse.Namespace, config: AppConfig) -> int:
     suite = load_suite(args.suite)
     relaciones = load_relations(args.relaciones) if args.relaciones else {}
-    politica = RegressionPolicy.from_file(args.politica) if args.politica else RegressionPolicy()
+    repeticiones = args.repeticiones if args.repeticiones is not None else config.repetitions
+    if repeticiones < 5:
+        print(
+            f"AVISO: con {repeticiones} repeticiones el contraste exacto no puede alcanzar significación: "
+            "todos los casos con cambios saldrán «indeterminado». Usa 5 o más.",
+            file=sys.stderr,
+        )
 
     with _client(config) as cliente:
         modelos = [config.model_reference(raw) for raw in args.modelo]
@@ -140,21 +149,28 @@ def cmd_ejecutar(args: argparse.Namespace, config: AppConfig) -> int:
             )
             return EXIT_ERROR
 
+        embedder = (
+            BrokerEmbedder(cliente, config.model_reference(config.embedding_model))
+            if config.embedding_model else None
+        )
+        for aviso in avisos_de_suite(suite, embedder):
+            print(f"AVISO: {aviso}", file=sys.stderr)
         runner = Runner(
             cliente,
             suite,
             db=Database(config.database),
             config=RunConfig(
-                repetitions=args.repeticiones if args.repeticiones is not None else config.repetitions,
+                repetitions=repeticiones,
                 temperature=config.temperature,
                 seed=config.seed,
                 budget_usd=args.presupuesto if args.presupuesto is not None else config.budget_usd,
                 label=args.etiqueta or "",
                 allow_code_execution=config.allow_code_execution,
                 timeout_seconds=config.timeout_seconds,
+                accept_learning_contamination=config.accept_learning_contamination,
             ),
-            policy=politica,
             relations=relaciones,
+            embedder=embedder,
             core=config.core_client(),
         )
         salida = runner.run(modelos)
@@ -193,6 +209,8 @@ def _load_run(db: Database, run_id: str) -> tuple[RunManifest, dict[str, RunResu
         raise SystemExit(f"no existe la tirada {run_id!r}")
     if fila["status"] == "failed":
         raise ValueError(f"la tirada {run_id} falló entera: ninguna invocación produjo salida, no midió el modelo")
+    if fila["status"] == "running":
+        raise ValueError(f"la tirada {run_id} sigue en curso: espera a que termine para compararla")
     manifiesto = RunManifest.model_validate_json(fila["manifest_json"])
 
     resultados: dict[str, RunResults] = {}
@@ -252,13 +270,48 @@ def fecha_local(iso: str) -> str:
         return str(iso)[:19].replace("T", " ")
 
 
+def avisos_de_suite(suite: Suite, embedder: object | None) -> list[str]:
+    """Lo que la suite pide y la configuración no da: se avisa ANTES de gastar la tirada."""
+    semanticas = [case.id for case in suite.cases
+                  if any(getattr(a, "type", "") == "semantic_similarity" for a in case.assertions)]
+    if semanticas and embedder is None:
+        return [f"{len(semanticas)} caso(s) con semantic_similarity ({', '.join(semanticas[:5])}) quedarán "
+                "como «no aplica»: configura embedding_model"]
+    return []
+
+
+def suite_de_la_tirada(manifiesto: RunManifest, ruta: str | None = None) -> tuple[Suite | None, str | None]:
+    """La suite con la que se midió la tirada, o un aviso de por qué no se usa.
+
+    Sin suite ningún caso tiene evidencia y todo queda «sin dirección». Por eso, si no se
+    indica, se carga la del manifiesto; y en los dos casos se exige que sea la MISMA
+    versión (mismo hash): juzgar con una suite editada después daría evidencia de otra
+    medición (auditoría 18-nov, H-19 y B-2).
+    """
+    ruta = ruta or manifiesto.suite_path
+    if not ruta or not Path(ruta).exists():
+        return None, f"no se encuentra la suite de la tirada ({ruta or 'sin ruta en el manifiesto'})"
+    suite = load_suite(ruta)
+    if suite.hash() != manifiesto.suite_hash:
+        return None, (
+            f"la suite de {ruta} ha cambiado desde la tirada (hash {suite.short_hash()} frente a "
+            f"{manifiesto.suite_hash[:12]}): no se usa para dar dirección"
+        )
+    return suite, None
+
+
 def cmd_comparar(args: argparse.Namespace, config: AppConfig) -> int:
     politica = RegressionPolicy.from_file(args.politica) if args.politica else RegressionPolicy()
-    suite = load_suite(args.suite) if args.suite else None
 
     with Database(config.database) as db:
+        db.mark_stale_runs()
         _, base = _load_run(db, args.base)
-        _, candidata = _load_run(db, args.candidata)
+        manifiesto_cand, candidata = _load_run(db, args.candidata)
+
+    suite, aviso_suite = suite_de_la_tirada(manifiesto_cand, args.suite)
+    if aviso_suite:
+        print(f"AVISO: {aviso_suite}. Sin suite, los casos no tienen evidencia y quedan sin dirección.",
+              file=sys.stderr)
 
     resultados_base = _elegir_modelo(args.base, base, args.modelo_base)
     resultados_cand = _elegir_modelo(args.candidata, candidata, args.modelo_candidato)
@@ -289,7 +342,7 @@ def cmd_comparar(args: argparse.Namespace, config: AppConfig) -> int:
 def cmd_evaluar_tratamientos(args: argparse.Namespace, config: AppConfig) -> int:
     """Compara dos artefactos externos sin leer bases de datos ajenas."""
     if Path(args.informe).exists():
-        raise ValueError("refusing to replace an existing external-treatment report")
+        raise ValueError("ya existe un informe en esa ruta: no se sobrescribe; elige otra ruta en --informe")
     _plan, base, candidata = load_external_treatments(args.plan)
     politica = RegressionPolicy.from_file(args.politica) if args.politica else RegressionPolicy()
     informe = compare_runs(base, candidata, policy=politica)
@@ -337,8 +390,102 @@ def cmd_revalidar_system1(args: argparse.Namespace, config: AppConfig) -> int:
     return EXIT_ERROR if failed else EXIT_OK
 
 
+def cmd_calibrar_juez(args: argparse.Namespace, config: AppConfig) -> int:
+    """Mide al juez contra pares etiquetados por personas y publica su calibración.
+
+    CSV con cabecera `case_id,pregunta,respuesta_a,respuesta_b,etiqueta[,etiqueta2]`;
+    `etiqueta` es `a`, `b` o `empate` (qué respuesta es mejor según una persona) y
+    `etiqueta2`, opcional, la de una segunda persona. Solo un juez calibrado da
+    dirección en las comparaciones (README «Sobre el juez»).
+    """
+    import csv
+
+    if not config.judge_model:
+        raise ValueError("no hay judge_model en la configuración: indica proveedor/despliegue/modelo")
+    with open(args.pares, encoding="utf-8-sig", newline="") as fichero:
+        filas = list(csv.DictReader(fichero))
+    if len(filas) < 2:
+        raise ValueError("hacen falta al menos 2 pares etiquetados (se recomiendan 50 o más)")
+    traduccion = {"a": "A_mejor", "b": "B_mejor", "empate": "empate"}
+    humanos: list[str] = []
+    segundos: list[str] = []
+    pares: list[tuple[str, str, str, str]] = []
+    for numero, fila in enumerate(filas, 2):
+        etiqueta = traduccion.get((fila.get("etiqueta") or "").strip().lower())
+        if etiqueta is None:
+            raise ValueError(f"línea {numero}: etiqueta {fila.get('etiqueta')!r} no es a, b ni empate")
+        humanos.append(etiqueta)
+        segunda = traduccion.get((fila.get("etiqueta2") or "").strip().lower())
+        if segunda:
+            segundos.append(segunda)
+        pares.append((fila["case_id"], fila["pregunta"], fila["respuesta_a"], fila["respuesta_b"]))
+    with _client(config) as cliente, Database(config.database) as db:
+        juez = Judge(cliente, JudgeConfig(model=config.model_reference(config.judge_model)))
+        juicios = [juez.judge_pair(cid, q, a, b) for cid, q, a, b in pares]
+        juez.measure_position_bias(juicios)
+        juez.measure_self_consistency(pares[: min(10, len(pares))], repetitions=3)
+        juez.measure_human_agreement([j.verdict.value for j in juicios], humanos,
+                                     second_annotator=segundos if len(segundos) == len(humanos) else None)
+        identificador = guardar_calibracion(db, juez)
+    calibrado, motivos = juez.metrics.is_calibrated(juez.config)
+    m = juez.metrics
+    print(f"Juez {juez.instrument().identity} · {len(pares)} pares · calibración {identificador}")
+    print(f"  concordancia con personas (kappa): {m.judge_human_agreement or 0:.2f}")
+    print(f"  autoconsistencia: {m.judge_self_consistency or 0:.2f} · sesgo de posición: {m.position_bias or 0:.2f}")
+    print(f"  {m.interpretation()}")
+    print("  CALIBRADO: sus veredictos darán dirección." if calibrado
+          else "  NO calibrado: " + "; ".join(motivos))
+    return EXIT_OK if calibrado else EXIT_ERROR
+
+
+def relaciones_para_reanudar(manifiesto: RunManifest, ruta: str | None) -> dict[str, MetamorphicRelation]:
+    """Las relaciones de la tirada original: ninguna si no usó, las de `ruta` si las usó (revisión F-3)."""
+    if not any(item.id.startswith("mr:") for item in manifiesto.instruments) or not ruta:
+        return {}
+    return load_relations(ruta)
+
+
+def cmd_reanudar(args: argparse.Namespace, config: AppConfig) -> int:
+    """Continúa una tirada interrumpida o cancelada: solo mide lo que faltaba."""
+    with Database(config.database) as db:
+        db.mark_stale_runs()
+        fila = db.query_one("SELECT manifest_json FROM run WHERE run_id = ?", (args.run_id,))
+    if fila is None:
+        raise ValueError(f"no existe la tirada {args.run_id!r}")
+    manifiesto = RunManifest.model_validate_json(fila["manifest_json"])
+    if not manifiesto.suite_path:
+        raise ValueError("el manifiesto no guarda la ruta de la suite")
+    suite = load_suite(manifiesto.suite_path)
+    relaciones = relaciones_para_reanudar(manifiesto, args.relaciones or config.relations_dir)
+    modelos = [config.model_reference(modelo.key) for modelo in manifiesto.models]
+    presupuesto = args.presupuesto if args.presupuesto is not None else manifiesto.budget_usd
+    params = manifiesto.requested_params
+    with _client(config) as cliente:
+        embedder = (
+            BrokerEmbedder(cliente, config.model_reference(config.embedding_model))
+            if config.embedding_model else None
+        )
+        runner = Runner(
+            cliente, suite, db=Database(config.database), relations=relaciones, embedder=embedder,
+            config=RunConfig(
+                repetitions=manifiesto.repetitions, temperature=params.get("temperature"),
+                top_p=params.get("top_p"), seed=params.get("seed"),
+                max_output_tokens=params.get("max_output_tokens"), budget_usd=presupuesto,
+                allow_code_execution=config.allow_code_execution, timeout_seconds=config.timeout_seconds,
+                accept_learning_contamination=config.accept_learning_contamination,
+            ),
+            core=config.core_client(),
+        )
+        salida = runner.run(modelos, resume_run_id=args.run_id)
+    print(f"Tirada {salida.run_id} reanudada · estado {salida.status} · {salida.invocations} invocaciones en total")
+    if salida.aborted_reason:
+        print(f"  INTERRUMPIDA: {salida.aborted_reason}")
+    return EXIT_ERROR if salida.aborted_reason or salida.status == "failed" else EXIT_OK
+
+
 def cmd_tiradas(args: argparse.Namespace, config: AppConfig) -> int:
     with Database(config.database) as db:
+        db.mark_stale_runs()
         filas = db.runs(limit=args.limite)
     if not filas:
         print("No hay tiradas guardadas.")
@@ -394,7 +541,6 @@ def build_parser() -> argparse.ArgumentParser:
     ejecutar.add_argument("--repeticiones", type=int, help="repeticiones por caso")
     ejecutar.add_argument("--presupuesto", type=float, help="tope de coste en USD")
     ejecutar.add_argument("--etiqueta", help="etiqueta para identificar la tirada")
-    ejecutar.add_argument("--politica", help="fichero de regression_policy")
     ejecutar.add_argument("--relaciones", help="fichero o directorio de relaciones metamórficas")
     ejecutar.add_argument(
         "--acepto-contaminar",
@@ -422,6 +568,17 @@ def build_parser() -> argparse.ArgumentParser:
     externos.add_argument("--politica", help="fichero de regression_policy")
     externos.add_argument("--titulo")
 
+    subparsers.add_parser(
+        "interactivo", help="modo de texto con menús, accesible con lector de pantalla (Narrador, NVDA)"
+    )
+    reanudar = subparsers.add_parser("reanudar", help="continúa una tirada interrumpida o cancelada")
+    reanudar.add_argument("run_id")
+    reanudar.add_argument("--relaciones", help="las mismas relaciones metamórficas de la tirada original")
+    reanudar.add_argument(
+        "--presupuesto", type=float,
+        help="nuevo tope TOTAL de coste en USD (por defecto, el de la tirada original)",
+    )
+
     tiradas = subparsers.add_parser("tiradas", help="lista las tiradas guardadas")
     tiradas.add_argument("--limite", type=int, default=25)
 
@@ -440,6 +597,10 @@ def build_parser() -> argparse.ArgumentParser:
         "--exportar-referencias", help="exportar casos, etiquetas y procedencia para reutilización",
     )
     subparsers.add_parser("revalidar-system1", help="repite automáticamente los planes cuyas huellas hayan cambiado")
+    juez = subparsers.add_parser("calibrar-juez", help="mide el juez contra pares etiquetados por personas")
+    juez.add_argument(
+        "--pares", required=True, help="CSV case_id,pregunta,respuesta_a,respuesta_b,etiqueta[,etiqueta2]"
+    )
 
     return parser
 
@@ -460,6 +621,9 @@ def main(argv: list[str] | None = None) -> int:
         "potencia": cmd_potencia,
         "probar-system1": cmd_probar_system1,
         "revalidar-system1": cmd_revalidar_system1,
+        "calibrar-juez": cmd_calibrar_juez,
+        "reanudar": cmd_reanudar,
+        "interactivo": lambda _args, config: interactivo(config),
     }
     try:
         return comandos[args.comando](args, config)

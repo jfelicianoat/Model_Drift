@@ -6,6 +6,7 @@ from pathlib import Path
 from tkinter import StringVar, ttk
 from typing import TYPE_CHECKING
 
+from model_drift.gui.comunes import etiqueta_ajustable
 from model_drift.gui.pestanas.filtros import barra_filtros
 
 if TYPE_CHECKING:  # pragma: no cover - solo para el comprobador de tipos
@@ -35,10 +36,9 @@ def _formulario(app: ModelDriftGUI, marco: ttk.Frame) -> None:
 
     app.var_suite = StringVar(value=str(Path(app.config_app.suites_dir) / "ejemplo"))
     app.var_relaciones = StringVar(value=app.config_app.relations_dir)
-    app.var_politica = StringVar()
+    # La política se elige al COMPARAR: una tirada no la usa (auditoría 18-nov, H-15).
     app._fila_ruta(formulario, 0, "Suite:", app.var_suite, carpeta=True)
     app._fila_ruta(formulario, 1, "Relaciones metamórficas:", app.var_relaciones, carpeta=True)
-    app._fila_ruta(formulario, 2, "Política de regresión:", app.var_politica, carpeta=False)
 
 
 def _parametros(app: ModelDriftGUI, marco: ttk.Frame) -> None:
@@ -58,8 +58,8 @@ def _parametros(app: ModelDriftGUI, marco: ttk.Frame) -> None:
         ttk.Entry(parametros, textvariable=variable, width=ancho).grid(
             row=0, column=columna * 2 + 1, sticky="w", padx=8, pady=4
         )
-    ttk.Label(parametros, text=AVISO_REPETICIONES, wraplength=1000, style="Aviso.TLabel").grid(
-        row=1, column=0, columnspan=6, sticky="w", padx=8, pady=4
+    etiqueta_ajustable(parametros, text=AVISO_REPETICIONES, style="Aviso.TLabel").grid(
+        row=1, column=0, columnspan=6, sticky="we", padx=8, pady=4
     )
 
 
@@ -80,5 +80,6 @@ def _acciones(app: ModelDriftGUI, marco: ttk.Frame) -> None:
     app.boton_lanzar.pack(side="left")
     app.boton_cancelar = ttk.Button(acciones, text="Cancelar", command=app.cancelar_tirada, state="disabled")
     app.boton_cancelar.pack(side="left", padx=6)
+    ttk.Label(acciones, text="Ctrl+Intro lanza · Esc cancela", foreground="#4b5563").pack(side="right")
     app.var_progreso = StringVar(value="Sin tirada en curso.")
     ttk.Label(acciones, textvariable=app.var_progreso).pack(side="left", padx=12)

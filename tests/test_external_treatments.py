@@ -224,7 +224,7 @@ def test_external_treatment_rejects_artifact_tampering(tmp_path: Path) -> None:
     payload = json.loads(plan.read_text(encoding="utf-8"))
     Path(payload["baseline"]["artifact_path"]).write_bytes(b"tampered")
 
-    with pytest.raises(ExternalTreatmentError, match="artifact SHA-256 mismatch"):
+    with pytest.raises(ExternalTreatmentError, match="SHA-256 del artefacto no coincide"):
         load_external_treatments(plan)
 
 
@@ -234,5 +234,5 @@ def test_external_treatment_rejects_plan_tampering(tmp_path: Path) -> None:
     payload["snapshot_hash"] = "c" * 64
     plan.write_text(_canonical(payload), encoding="utf-8")
 
-    with pytest.raises(ExternalTreatmentError, match="plan SHA-256 mismatch"):
+    with pytest.raises(ExternalTreatmentError, match="SHA-256 del plan de tratamientos externos no coincide"):
         load_external_treatments(plan)

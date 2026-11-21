@@ -6,6 +6,7 @@ puede contar como fallo lo que nadie ha verificado.
 """
 from __future__ import annotations
 
+from collections.abc import Callable
 from pathlib import Path
 
 from model_drift.ai_os_core import CoreClient
@@ -46,6 +47,13 @@ class RunnerBase:
         self.core = core
         #: Cuándo arrancó la tirada en curso (monitor de Core: latencia del salto al Broker).
         self._inicio_tirada = 0.0
+        #: Se consulta también DENTRO de cada invocación (mientras se sondea la tarea).
+        self._should_cancel: Callable[[], bool] | None = None
+        #: Si la tirada arrancó con la exclusión del aprendizaje activa (H-04).
+        self._exclusion_inicial = False
+        #: (caso, modelo) ya medidos enteros en una tirada que se reanuda (mejora E-1).
+        self._hechos: set[tuple[str, str]] = set()
+        self._reanudando = False
         self.resolver = FixtureResolver(Path(suite.root or "."))
         self.services = EvaluationServices(
             resolver=self.resolver,

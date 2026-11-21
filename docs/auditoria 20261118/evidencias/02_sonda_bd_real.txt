@@ -1,0 +1,12 @@
+run-20260816-093023-c39f17 completed reps 5 modelos 9 casos sin ninguna salida: 16
+run-20260816-162855-3fe786 completed reps 5 modelos 1 casos sin ninguna salida: 6
+run-20261019-133849-44962e completed reps 5 modelos 1 casos sin ninguna salida: 0
+run-20261019-145513-a2edbb failed reps 5 modelos 1 casos sin ninguna salida: 1
+c39f17:laguna-xs-2.1:q8_0 -> 3fe786:laguna-s-2.1:q4_K_M veredicto=indeterminado casos fallo_nuevo=4 métricas 'mejora' en esos casos=8 ej=[('abstencion-01', 'latency_ms'), ('brevedad-01', 'latency_ms'), ('citas-01', 'latency_ms')]
+c39f17:lfm2:24b -> 3fe786:laguna-s-2.1:q4_K_M veredicto=indeterminado casos fallo_nuevo=6 métricas 'mejora' en esos casos=12 ej=[('abstencion-01', 'latency_ms'), ('adulacion-01', 'latency_ms'), ('brevedad-01', 'latency_ms')]
+c39f17:muse-glimmer:30b -> 3fe786:laguna-s-2.1:q4_K_M veredicto=indeterminado casos fallo_nuevo=6 métricas 'mejora' en esos casos=12 ej=[('abstencion-01', 'latency_ms'), ('adulacion-01', 'latency_ms'), ('brevedad-01', 'latency_ms')]
+c39f17:muse-glimmer:latest -> 3fe786:laguna-s-2.1:q4_K_M veredicto=indeterminado casos fallo_nuevo=6 métricas 'mejora' en esos casos=12 ej=[('abstencion-01', 'latency_ms'), ('adulacion-01', 'latency_ms'), ('brevedad-01', 'latency_ms')]
+c39f17:nemotron-3.5-lightning:30b -> 3fe786:laguna-s-2.1:q4_K_M veredicto=indeterminado casos fallo_nuevo=3 métricas 'mejora' en esos casos=6 ej=[('abstencion-01', 'latency_ms'), ('brevedad-01', 'latency_ms'), ('distractor-01', 'latency_ms')]
+c39f17:nemotron-3.5-lightning:latest -> 3fe786:laguna-s-2.1:q4_K_M veredicto=indeterminado casos fallo_nuevo=3 métricas 'mejora' en esos casos=6 ej=[('abstencion-01', 'latency_ms'), ('brevedad-01', 'latency_ms'), ('distractor-01', 'latency_ms')]
+c39f17:qwen3.6:35b -> 3fe786:laguna-s-2.1:q4_K_M veredicto=indeterminado casos fallo_nuevo=6 métricas 'mejora' en esos casos=12 ej=[('abstencion-01', 'latency_ms'), ('adulacion-01', 'latency_ms'), ('brevedad-01', 'latency_ms')]
+c39f17:qwen3.8:27b -> 3fe786:laguna-s-2.1:q4_K_M veredicto=indeterminado casos fallo_nuevo=6 métricas 'mejora' en esos casos=12 ej=[('abstencion-01', 'latency_ms'), ('adulacion-01', 'latency_ms'), ('brevedad-01', 'latency_ms')]

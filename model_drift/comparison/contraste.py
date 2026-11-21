@@ -64,6 +64,8 @@ def _is_underpowered(metric: str, baseline: CaseOutcome, candidate: CaseOutcome,
     """
     if baseline.measurement_deterministic and candidate.measurement_deterministic:
         return False
+    if not baseline.repetitions or not candidate.repetitions:
+        return False
     return minimum_attainable_p(
         baseline.repetitions, candidate.repetitions, binary=is_binary_metric(metric)
     ) > fdr
@@ -87,12 +89,15 @@ def _status_for_case(
         motivo = candidate.not_applicable_reason or baseline.not_applicable_reason or "capacidad ausente"
         return ChangeStatus.indeterminado, [f"no aplica: {motivo}"]
 
-    # Fallo de EJECUCIÓN, no de calidad: la candidata dejó de producir salida
-    # evaluable donde la base sí la producía.
-    base_produce = baseline.repetitions > baseline.failed_repetitions
-    cand_produce = candidate.repetitions > candidate.failed_repetitions
-    if base_produce and not cand_produce:
-        return ChangeStatus.fallo_nuevo, ["dejó de producir salida evaluable"]
+    # Fallo de EJECUCIÓN, no de calidad: la candidata no produjo NINGUNA salida
+    # evaluable donde la base sí. `repetitions` cuenta las que dieron salida; los
+    # fallos parciales los mide `execution_success_rate` con su propio contraste.
+    if baseline.repetitions > 0 and candidate.repetitions == 0 and candidate.failed_repetitions > 0:
+        return ChangeStatus.fallo_nuevo, [
+            f"dejó de producir salida evaluable ({candidate.failed_repetitions} repeticiones sin salida)"
+        ]
+    if baseline.case_score is None or candidate.case_score is None:
+        return ChangeStatus.indeterminado, ["una de las dos tiradas no tiene salida evaluable en este caso"]
 
     if baseline.is_unstable or candidate.is_unstable:
         cual = "la base" if baseline.is_unstable else "la candidata"

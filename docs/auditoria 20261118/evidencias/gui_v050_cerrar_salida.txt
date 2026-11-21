@@ -1,0 +1,2 @@
+  peticiones enviadas antes de cerrar: 9
+  [diálogo askyesno] Hay trabajo en curso: 'Hay una operación ejecutándose. Lo medido hasta ahora ya está guardado.\n\nSi cierras, se cancela y la ventana se cierra en cuanto el Broker suelte la invocación '

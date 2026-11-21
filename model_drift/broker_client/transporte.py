@@ -71,6 +71,11 @@ class TransporteBroker:
         self.performs_auxiliary_invocations = True
         #: `auxiliary_invocations_optout`: si acepta apagarlas en la petición.
         self.supports_auxiliary_optout = False
+        #: `/capabilities` respondió y anunció `exclude_from_model_learning`. Con eso, un 422
+        #: posterior NO autoriza a apagar la exclusión: sería una contradicción del Broker.
+        self.learning_exclusion_announced = False
+        #: Si `/capabilities` llegó a leerse. False = el Broker no contestó al sondeo.
+        self.capabilities_read = False
         self._system1_available: bool | None = None
         self._system1_evaluation_available = False
 

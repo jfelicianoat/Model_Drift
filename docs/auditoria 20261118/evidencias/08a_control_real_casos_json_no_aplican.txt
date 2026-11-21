@@ -1,0 +1,9 @@
+tirada A: run-20261118-210820-dcbfc8 status=completed invocaciones=0 fallidas=0 coste=0.0 exclusión_viva=True
+  reproducibilidad: ['Semilla fijada: no.', 'Determinismo solicitado: sí.', 'Determinismo observado: no evaluado.', 'Reproducibilidad exacta: no disponible en este entorno.']
+  garantías ausentes: []
+tirada B: run-20261118-210821-b4ce39 status=completed invocaciones=0 fallidas=0 coste=0.0 exclusión_viva=True
+  reproducibilidad: ['Semilla fijada: no.', 'Determinismo solicitado: sí.', 'Determinismo observado: no evaluado.', 'Reproducibilidad exacta: no disponible en este entorno.']
+  garantías ausentes: []
+comparable: True | veredicto: indeterminado | 2 de 2 casos indeterminados, por encima del 30% tolerado: la tirada no concluye
+  factura-json-01 pass_rate: indeterminado/sin_direccion base=None cand=None
+  factura-json-02 pass_rate: indeterminado/sin_direccion base=None cand=None

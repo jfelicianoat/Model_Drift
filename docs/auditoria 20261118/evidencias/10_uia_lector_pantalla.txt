@@ -1,0 +1,45 @@
+Elementos UIA: 40
+Pane           40  con nombre: 0
+
+Muestra (tipo | nombre | clase):
+Pane |  | TkChild
+Pane |  | TkChild
+Pane |  | TkChild
+Pane |  | TkChild
+Pane |  | TkChild
+Pane |  | TkChild
+Pane |  | TkChild
+Pane |  | TkChild
+Pane |  | TkChild
+Pane |  | TkChild
+Pane |  | TkChild
+Pane |  | TkChild
+Pane |  | TkChild
+Pane |  | TkChild
+Pane |  | TkChild
+Pane |  | TkChild
+Pane |  | TkChild
+Pane |  | TkChild
+Pane |  | TkChild
+Pane |  | TkChild
+Pane |  | TkChild
+Pane |  | TkChild
+Pane |  | TkChild
+Pane |  | TkChild
+Pane |  | TkChild
+Pane |  | TkChild
+Pane |  | TkChild
+Pane |  | TkChild
+Pane |  | TkChild
+Pane |  | TkChild
+Pane |  | TkChild
+Pane |  | TkChild
+Pane |  | TkChild
+Pane |  | TkChild
+Pane |  | TkChild
+Pane |  | TkChild
+Pane |  | TkChild
+Pane |  | TkChild
+Pane |  | TkChild
+Pane |  | TkChild
+Tk 8.6 8.6.15

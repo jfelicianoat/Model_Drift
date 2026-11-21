@@ -1,0 +1,1 @@
+G09 (0.5.0 tras revisión): tiradas=[('aborted',)], invocaciones guardadas=9, fallidas=0

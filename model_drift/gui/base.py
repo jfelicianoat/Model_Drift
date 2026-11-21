@@ -56,7 +56,6 @@ class VentanaBase(tk.Toplevel):
     var_token: StringVar
     var_suite: StringVar
     var_relaciones: StringVar
-    var_politica: StringVar
     var_repeticiones: StringVar
     var_presupuesto: StringVar
     var_etiqueta: StringVar
@@ -81,6 +80,8 @@ class VentanaBase(tk.Toplevel):
     var_cal_model: StringVar
     cal_teacher_combo: ttk.Combobox
     cal_summary: tk.Text
+    cal_boton_cancelar: ttk.Button
+    solo_cambios: BooleanVar
     cal_report_path: Path | None = None
 
     def __init__(self, config: AppConfig | None = None, master: tk.Misc | None = None) -> None:

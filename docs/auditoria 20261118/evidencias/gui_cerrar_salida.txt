@@ -1,0 +1,2 @@
+  peticiones enviadas antes de cerrar: 9
+  [diálogo askyesno] Hay trabajo en curso: 'Hay una operación ejecutándose. Si cierras ahora se perderá lo que no se haya guardado todavía.\n\n¿Cerrar de todas formas?'

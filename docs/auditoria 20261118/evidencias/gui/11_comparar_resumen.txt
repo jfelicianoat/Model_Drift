@@ -1,0 +1,7 @@
+Base: run-20261118-204923-cf0152 · ollama/local/viejo:1b
+Candidata: run-20261118-204924-ba4b41 · ollama/local/nuevo:1b
+
+Tiradas comparables: mismo instrumento de evaluación.
+Veredicto: Indeterminado — 3 de 8 casos indeterminados, por encima del 30% tolerado: la tirada no concluye
+Con 6 casos comparados no se alcanza potencia suficiente para detectar ninguna degradación con garantías: la ausencia de señal no es evidencia de ausencia.
+Casos 8 · comparados 6 · indeterminados 3 · no aplicables 2

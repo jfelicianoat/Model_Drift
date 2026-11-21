@@ -58,9 +58,9 @@ class ExternalTreatmentPlan(StrictModel):
     @model_validator(mode="after")
     def treatment_order_is_fixed(self) -> ExternalTreatmentPlan:
         if self.baseline.strategy_id != "R3" or self.candidate.strategy_id != "R4":
-            raise ValueError("external comparison requires R3 as baseline and R4 as candidate")
+            raise ValueError("la comparación externa exige R3 como base y R4 como candidata")
         if self.baseline.experiment_id == self.candidate.experiment_id:
-            raise ValueError("baseline and candidate must be different experiments")
+            raise ValueError("la base y la candidata deben ser experimentos distintos")
         return self
 
 
@@ -79,32 +79,32 @@ def _sha256_file(path: Path) -> str:
 def load_external_plan(path: str | Path) -> ExternalTreatmentPlan:
     plan_path = Path(path).resolve(strict=True)
     if not plan_path.is_file() or str(plan_path).startswith(("\\\\", "//")):
-        raise ExternalTreatmentError("the external-treatment plan must be a local regular file")
+        raise ExternalTreatmentError("el plan de tratamientos externos debe ser un fichero local normal")
     try:
         raw = json.loads(plan_path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as error:
-        raise ExternalTreatmentError("the external-treatment plan is not valid JSON") from error
+        raise ExternalTreatmentError("el plan de tratamientos externos no es JSON válido") from error
     if not isinstance(raw, dict):
-        raise ExternalTreatmentError("the external-treatment plan must be a JSON object")
+        raise ExternalTreatmentError("el plan de tratamientos externos debe ser un objeto JSON")
     supplied = raw.get("content_sha256")
     unsigned = {key: value for key, value in raw.items() if key != "content_sha256"}
     expected = hashlib.sha256(_canonical_json(unsigned).encode("utf-8")).hexdigest()
     if supplied != expected:
-        raise ExternalTreatmentError("external-treatment plan SHA-256 mismatch")
+        raise ExternalTreatmentError("el SHA-256 del plan de tratamientos externos no coincide")
     try:
         return ExternalTreatmentPlan.model_validate(raw)
     except ValueError as error:
-        raise ExternalTreatmentError(f"invalid external-treatment plan: {error}") from error
+        raise ExternalTreatmentError(f"plan de tratamientos externos no válido: {error}") from error
 
 
 def _load_report(reference: TreatmentRef) -> dict[str, Any]:
     artifact = Path(reference.artifact_path).resolve(strict=True)
     if not artifact.is_file() or str(artifact).startswith(("\\\\", "//")):
-        raise ExternalTreatmentError(f"{reference.strategy_id} artifact must be a local regular file")
+        raise ExternalTreatmentError(f"{reference.strategy_id}: el artefacto debe ser un fichero local normal")
     if artifact.stat().st_size > MAX_ARTIFACT_BYTES:
-        raise ExternalTreatmentError(f"{reference.strategy_id} artifact exceeds the size limit")
+        raise ExternalTreatmentError(f"{reference.strategy_id}: el artefacto supera el tamaño máximo")
     if _sha256_file(artifact) != reference.artifact_sha256:
-        raise ExternalTreatmentError(f"{reference.strategy_id} artifact SHA-256 mismatch")
+        raise ExternalTreatmentError(f"{reference.strategy_id}: el SHA-256 del artefacto no coincide")
     try:
         with zipfile.ZipFile(artifact) as archive:
             files = [item for item in archive.infolist() if not item.is_dir()]
@@ -116,25 +116,25 @@ def _load_report(reference: TreatmentRef) -> dict[str, Any]:
             matches = [item for item in files if Path(item.filename).name == expected_name]
             if len(matches) != 1:
                 raise ExternalTreatmentError(
-                    f"{reference.strategy_id} artifact must contain exactly one {expected_name}"
+                    f"{reference.strategy_id}: el artefacto debe contener exactamente un {expected_name}"
                 )
             member = matches[0]
             if member.file_size > MAX_REPORT_BYTES or member.compress_size > MAX_REPORT_BYTES:
-                raise ExternalTreatmentError(f"{reference.strategy_id} report exceeds the size limit")
+                raise ExternalTreatmentError(f"{reference.strategy_id}: el informe supera el tamaño máximo")
             raw = archive.read(member)
     except (OSError, zipfile.BadZipFile, RuntimeError) as error:
-        raise ExternalTreatmentError(f"{reference.strategy_id} artifact is not a valid ZIP") from error
+        raise ExternalTreatmentError(f"{reference.strategy_id}: el artefacto no es un ZIP válido") from error
     try:
         report = json.loads(raw.decode("utf-8"))
     except (UnicodeDecodeError, json.JSONDecodeError) as error:
-        raise ExternalTreatmentError(f"{reference.strategy_id} report is not valid UTF-8 JSON") from error
+        raise ExternalTreatmentError(f"{reference.strategy_id}: el informe no es JSON UTF-8 válido") from error
     expected_schema = (
         REPORT_SCHEMA
         if reference.artifact_kind == "retrieval_benchmark_report"
         else STRATEGY_REPORT_SCHEMA
     )
     if not isinstance(report, dict) or report.get("schema_version") != expected_schema:
-        raise ExternalTreatmentError(f"{reference.strategy_id} report schema is not supported")
+        raise ExternalTreatmentError(f"{reference.strategy_id}: el esquema del informe no está admitido")
     if reference.artifact_kind == "retrieval_benchmark_report":
         sealed = {
             key: value
@@ -150,30 +150,35 @@ def _load_report(reference: TreatmentRef) -> dict[str, Any]:
         }
         expected_content = hashlib.sha256(_canonical_json(sealed).encode("utf-8")).hexdigest()
         if report.get("content_sha256") != expected_content:
-            raise ExternalTreatmentError(f"{reference.strategy_id} report content SHA-256 mismatch")
+            raise ExternalTreatmentError(f"{reference.strategy_id}: el SHA-256 del contenido del informe no coincide")
     return report
 
 
 def _validated_cases(report: dict[str, Any], reference: TreatmentRef) -> list[dict[str, Any]]:
     cases = report.get("cases")
     if not isinstance(cases, list) or not cases:
-        raise ExternalTreatmentError(f"{reference.strategy_id} report has no cases")
+        raise ExternalTreatmentError(f"{reference.strategy_id}: el informe no tiene casos")
     seen: set[str] = set()
     validated: list[dict[str, Any]] = []
     for case in cases:
         if not isinstance(case, dict) or not isinstance(case.get("case_id"), str):
-            raise ExternalTreatmentError(f"{reference.strategy_id} contains an invalid case")
+            raise ExternalTreatmentError(f"{reference.strategy_id}: contiene un caso no válido")
         case_id = case["case_id"]
         if not case_id or case_id in seen:
-            raise ExternalTreatmentError(f"{reference.strategy_id} contains duplicate/empty case ids")
+            raise ExternalTreatmentError(f"{reference.strategy_id}: tiene identificadores de caso vacíos o repetidos")
         metrics = case.get("metrics")
         if not isinstance(metrics, dict) or set(metrics) != set(RETRIEVAL_METRICS):
-            raise ExternalTreatmentError(f"{reference.strategy_id}/{case_id} has an invalid metric set")
+            claves = set(metrics) if isinstance(metrics, dict) else set()
+            raise ExternalTreatmentError(
+                f"{reference.strategy_id}/{case_id}: conjunto de métricas no válido "
+                f"(sobran: {', '.join(sorted(claves - set(RETRIEVAL_METRICS))) or 'ninguna'}; "
+                f"faltan: {', '.join(sorted(set(RETRIEVAL_METRICS) - claves)) or 'ninguna'})"
+            )
         for name, value in metrics.items():
             if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(float(value)):
-                raise ExternalTreatmentError(f"{reference.strategy_id}/{case_id}/{name} is not finite")
+                raise ExternalTreatmentError(f"{reference.strategy_id}/{case_id}/{name}: no es un número finito")
             if not 0.0 <= float(value) <= 1.0:
-                raise ExternalTreatmentError(f"{reference.strategy_id}/{case_id}/{name} is outside [0, 1]")
+                raise ExternalTreatmentError(f"{reference.strategy_id}/{case_id}/{name}: está fuera de [0, 1]")
         seen.add(case_id)
         validated.append(case)
     return validated
@@ -182,44 +187,44 @@ def _validated_cases(report: dict[str, Any], reference: TreatmentRef) -> list[di
 def _validated_strategy_results(report: dict[str, Any], reference: TreatmentRef) -> list[dict[str, Any]]:
     results = report.get("results")
     if not isinstance(results, list) or not results:
-        raise ExternalTreatmentError(f"{reference.strategy_id} strategy report has no results")
+        raise ExternalTreatmentError(f"{reference.strategy_id}: el informe de estrategia no tiene resultados")
     expected_ids = report.get("case_ids")
     if not isinstance(expected_ids, list) or any(not isinstance(item, str) for item in expected_ids):
-        raise ExternalTreatmentError(f"{reference.strategy_id} strategy report has invalid case_ids")
+        raise ExternalTreatmentError(f"{reference.strategy_id}: el informe de estrategia tiene case_ids no válidos")
     seen: set[str] = set()
     validated: list[dict[str, Any]] = []
     target_model = report.get("target_model")
     if not isinstance(target_model, dict) or set(target_model) != {"provider", "deployment", "model"}:
-        raise ExternalTreatmentError(f"{reference.strategy_id} target model is invalid")
+        raise ExternalTreatmentError(f"{reference.strategy_id}: el modelo objetivo no es válido")
     if report.get("privacy") != "local_only":
-        raise ExternalTreatmentError(f"{reference.strategy_id} does not declare local-only privacy")
+        raise ExternalTreatmentError(f"{reference.strategy_id}: no declara privacidad solo local")
     for result in results:
         if not isinstance(result, dict) or not isinstance(result.get("case_id"), str):
-            raise ExternalTreatmentError(f"{reference.strategy_id} contains an invalid result")
+            raise ExternalTreatmentError(f"{reference.strategy_id}: contiene un resultado no válido")
         case_id = result["case_id"]
         if not case_id or case_id in seen:
-            raise ExternalTreatmentError(f"{reference.strategy_id} contains duplicate/empty case ids")
+            raise ExternalTreatmentError(f"{reference.strategy_id}: tiene identificadores de caso vacíos o repetidos")
         verification = result.get("verification")
         if not isinstance(verification, dict) or not isinstance(
             verification.get("deterministic_pass"), bool
         ):
-            raise ExternalTreatmentError(f"{reference.strategy_id}/{case_id} lacks deterministic verification")
+            raise ExternalTreatmentError(f"{reference.strategy_id}/{case_id}: no tiene verificación determinista")
         latency = result.get("latency_ms")
         if isinstance(latency, bool) or not isinstance(latency, (int, float)) or not math.isfinite(float(latency)):
-            raise ExternalTreatmentError(f"{reference.strategy_id}/{case_id} latency is not finite")
+            raise ExternalTreatmentError(f"{reference.strategy_id}/{case_id}: latencia no finita")
         if float(latency) < 0:
-            raise ExternalTreatmentError(f"{reference.strategy_id}/{case_id} latency is negative")
+            raise ExternalTreatmentError(f"{reference.strategy_id}/{case_id}: latencia negativa")
         if result.get("fallback_used") is not False:
-            raise ExternalTreatmentError(f"{reference.strategy_id}/{case_id} used or did not declare fallback")
+            raise ExternalTreatmentError(f"{reference.strategy_id}/{case_id}: usó fallback o no lo declaró")
         model_used = result.get("model_used")
         if not isinstance(model_used, dict) or any(
             model_used.get(key) != value for key, value in target_model.items()
         ):
-            raise ExternalTreatmentError(f"{reference.strategy_id}/{case_id} was served by another model")
+            raise ExternalTreatmentError(f"{reference.strategy_id}/{case_id}: lo sirvió otro modelo")
         seen.add(case_id)
         validated.append(result)
     if seen != set(expected_ids) or len(expected_ids) != len(seen):
-        raise ExternalTreatmentError(f"{reference.strategy_id} case_ids do not match results")
+        raise ExternalTreatmentError(f"{reference.strategy_id}: los case_ids no coinciden con los resultados")
     return validated
 
 
@@ -336,15 +341,15 @@ def _as_run(
                 or isinstance(raw_amount, bool)
                 or not isinstance(raw_amount, (int, float, str))
             ):
-                raise ExternalTreatmentError(f"{reference.strategy_id}/{case_id} cost is not verified USD")
+                raise ExternalTreatmentError(f"{reference.strategy_id}/{case_id}: el coste no está verificado en USD")
             try:
                 amount = float(raw_amount)
             except ValueError as error:
                 raise ExternalTreatmentError(
-                    f"{reference.strategy_id}/{case_id} cost is invalid"
+                    f"{reference.strategy_id}/{case_id}: el coste no es válido"
                 ) from error
             if not math.isfinite(amount) or amount < 0:
-                raise ExternalTreatmentError(f"{reference.strategy_id}/{case_id} cost is invalid")
+                raise ExternalTreatmentError(f"{reference.strategy_id}/{case_id}: el coste no es válido")
             run.outcomes[(case_id, METRIC_COST)] = CaseOutcome(
                 case_id=case_id,
                 model_key=reference.strategy_id,
@@ -365,22 +370,22 @@ def load_external_treatments(path: str | Path) -> tuple[ExternalTreatmentPlan, R
     baseline_report = _load_report(plan.baseline)
     candidate_report = _load_report(plan.candidate)
     if plan.baseline.artifact_kind != plan.candidate.artifact_kind:
-        raise ExternalTreatmentError("R3 and R4 use different external-treatment contracts")
+        raise ExternalTreatmentError("R3 y R4 usan contratos de tratamientos externos distintos")
     for reference, report in ((plan.baseline, baseline_report), (plan.candidate, candidate_report)):
         if report.get("suite_fingerprint") != plan.suite_fingerprint:
-            raise ExternalTreatmentError(f"{reference.strategy_id} suite fingerprint does not match the plan")
+            raise ExternalTreatmentError(f"{reference.strategy_id}: la huella de la suite no coincide con el plan")
         if report.get("snapshot_hash") != plan.snapshot_hash:
-            raise ExternalTreatmentError(f"{reference.strategy_id} snapshot hash does not match the plan")
+            raise ExternalTreatmentError(f"{reference.strategy_id}: el hash del snapshot no coincide con el plan")
         if not isinstance(report.get("k"), int) or report["k"] < 1:
-            raise ExternalTreatmentError(f"{reference.strategy_id} retrieval depth is invalid")
+            raise ExternalTreatmentError(f"{reference.strategy_id}: la profundidad de recuperación no es válida")
         strategy = str(report.get("strategy_id", ""))
         if strategy != reference.strategy_id and not strategy.startswith(reference.strategy_id + "."):
-            raise ExternalTreatmentError(f"{reference.strategy_id} report strategy does not match the plan")
+            raise ExternalTreatmentError(f"{reference.strategy_id}: la estrategia del informe no coincide con el plan")
     if baseline_report["k"] != candidate_report["k"]:
-        raise ExternalTreatmentError("R3 and R4 used different retrieval depths")
+        raise ExternalTreatmentError("R3 y R4 usaron profundidades de recuperación distintas")
     if plan.baseline.artifact_kind == "strategy_suite_report":
         if baseline_report.get("target_model") != candidate_report.get("target_model"):
-            raise ExternalTreatmentError("R3 and R4 used different target models")
+            raise ExternalTreatmentError("R3 y R4 usaron modelos objetivo distintos")
     baseline = _as_run(
         plan.baseline,
         baseline_report,
@@ -394,5 +399,5 @@ def load_external_treatments(path: str | Path) -> tuple[ExternalTreatmentPlan, R
         snapshot_hash=plan.snapshot_hash,
     )
     if {key[0] for key in baseline.outcomes} != {key[0] for key in candidate.outcomes}:
-        raise ExternalTreatmentError("R3 and R4 do not contain the same cases")
+        raise ExternalTreatmentError("R3 y R4 no contienen los mismos casos")
     return plan, baseline, candidate

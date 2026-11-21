@@ -2,20 +2,22 @@
 from __future__ import annotations
 
 import tkinter as tk
-from tkinter import StringVar, ttk
+from tkinter import BooleanVar, StringVar, ttk
 from typing import TYPE_CHECKING
+
+from model_drift.gui.comunes import tabla_con_barras
 
 if TYPE_CHECKING:  # pragma: no cover - solo para el comprobador de tipos
     from model_drift.gui.ventana import ModelDriftGUI
 
 COLUMNAS = (
     ("caso", "Caso", 170),
-    ("metrica", "Métrica", 130),
+    ("metrica", "Métrica", 150),
     ("cambio", "Cambio", 150),
-    ("direccion", "Dirección", 200),
-    ("evidencia", "Evidencia", 150),
     ("base", "Base", 70),
     ("cand", "Cand.", 70),
+    ("direccion", "Dirección", 170),
+    ("evidencia", "Evidencia", 150),
     ("p", "p corregido", 90),
     ("taxonomia", "Qué cambió", 160),
 )
@@ -57,14 +59,17 @@ def _acciones(app: ModelDriftGUI, marco: ttk.Frame) -> None:
     app.boton_informe.pack(side="left", padx=6)
     app.var_veredicto = StringVar(value="")
     ttk.Label(acciones, textvariable=app.var_veredicto, style="Titulo.TLabel").pack(side="left", padx=14)
+    app.solo_cambios = BooleanVar(value=True)
+    ttk.Checkbutton(
+        acciones, text="Solo filas con cambio, fallo o indeterminación", variable=app.solo_cambios,
+        command=app._repintar_casos,
+    ).pack(side="right")
 
 
 def _tabla_casos(app: ModelDriftGUI, marco: ttk.Frame) -> None:
-    app.tabla_casos = ttk.Treeview(marco, columns=[columna for columna, _, _ in COLUMNAS], show="headings")
-    for columna, titulo, ancho in COLUMNAS:
-        app.tabla_casos.heading(columna, text=titulo)
-        app.tabla_casos.column(columna, width=ancho, anchor="w")
+    caja, app.tabla_casos = tabla_con_barras(marco, COLUMNAS)
+    app.tabla_casos.tag_configure("fallo", background="#fecaca")
     app.tabla_casos.tag_configure("regresion", background="#fee2e2")
     app.tabla_casos.tag_configure("mejora", background="#dcfce7")
     app.tabla_casos.tag_configure("indeterminado", background="#f3f4f6")
-    app.tabla_casos.pack(fill="both", expand=True, padx=8, pady=4)
+    caja.pack(fill="both", expand=True, padx=8, pady=4)

@@ -1,0 +1,31 @@
+{
+  "orden_tab_ejecutar": [
+    "TEntry:PY_VAR7",
+    "TButton:Examinar…",
+    "TEntry:PY_VAR8",
+    "TButton:Examinar…",
+    "TEntry:PY_VAR9",
+    "TButton:Examinar…",
+    "TEntry:PY_VAR10",
+    "TEntry:PY_VAR11",
+    "TEntry:PY_VAR12",
+    "TCombobox:PY_VAR0",
+    "TCombobox:PY_VAR1",
+    "TEntry:PY_VAR2",
+    "TCheckbutton:Solo despachables",
+    "Listbox",
+    "TButton:Lanzar tirada",
+    "TNotebook"
+  ],
+  "ctrl_tab_instalado": true,
+  "atajos_globales": [],
+  "contraste": {
+    "Aviso.TLabel #8a5300 sobre fondo": 5.55,
+    "Grave.TLabel #b91c1c sobre fondo": 5.68,
+    "Bien.TLabel #15803d sobre fondo": 4.4,
+    "fila vacía #6b7280 sobre blanco": 4.83,
+    "texto negro sobre fila regresión #fee2e2": 17.19,
+    "texto negro sobre fila mejora #dcfce7": 19.12
+  },
+  "lanzar_visible_en_minimo": true
+}

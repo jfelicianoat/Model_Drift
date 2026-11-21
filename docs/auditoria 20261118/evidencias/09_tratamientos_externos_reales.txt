@@ -1,0 +1,33 @@
+$ model-drift evaluar-tratamientos --plan .../md-real/formal/plan.json
+Error: R3/atlas-owner has an invalid metric set
+[código 1]
+$ model-drift evaluar-tratamientos --plan .../md-real2/formal/plan.json
+Tiradas comparables: mismo instrumento de evaluación.
+Veredicto: Sin cambios relevantes — Sin cambios relevantes según la política aplicada.
+Con 5 casos comparados no se alcanza potencia suficiente para detectar ninguna degradación con garantías: la ausencia de señal no es evidencia de ausencia.
+Casos 5 · comparados 5 · indeterminados 0 · no aplicables 0
+
+Informe HTML: docs\auditoria 20261118\evidencias\tratamientos\md-real2_formal.html
+[código 0]
+$ model-drift evaluar-tratamientos --plan .../md-coord/model-drift/24451dbb-3dcd-48e2-bfe3-ef7e812af0ae/plan.json
+Tiradas comparables: mismo instrumento de evaluación.
+Veredicto: Sin cambios relevantes — Sin cambios relevantes según la política aplicada.
+Con 5 casos comparados no se alcanza potencia suficiente para detectar ninguna degradación con garantías: la ausencia de señal no es evidencia de ausencia.
+Casos 5 · comparados 5 · indeterminados 0 · no aplicables 0
+
+Informe HTML: docs\auditoria 20261118\evidencias\tratamientos\md-coord_model-drift_24451dbb-3dcd-48e2-bfe3-ef7e812af0ae.html
+[código 0]
+$ model-drift evaluar-tratamientos --plan .../md-coord/model-drift/3f136e0d-36e6-467a-8cbc-75d492de31b1/plan.json
+Tiradas comparables: mismo instrumento de evaluación.
+Veredicto: Sin cambios relevantes — Sin cambios relevantes según la política aplicada.
+Con 5 casos comparados no se alcanza potencia suficiente para detectar ninguna degradación con garantías: la ausencia de señal no es evidencia de ausencia.
+Casos 5 · comparados 5 · indeterminados 0 · no aplicables 0
+
+Informe HTML: docs\auditoria 20261118\evidencias\tratamientos\md-coord_model-drift_3f136e0d-36e6-467a-8cbc-75d492de31b1.html
+[código 0]
+$ repetir sobre informe existente
+Error: R3/atlas-owner has an invalid metric set
+[código 1]
+$ repetir md-real2 sobre su informe ya existente
+Error: refusing to replace an existing external-treatment report
+[código 1]

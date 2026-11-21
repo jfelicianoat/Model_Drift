@@ -1,0 +1,29 @@
+Certificaciones en Core con source_system=model_drift (lectura 18-nov):
+  ollama/local/nuevo:1b | suite:ejemplo-facturacion | REJECTED | aplicable=False | rev 1 | 2026-11-18T20:49:24.639857+00:00  <- AUDITORÍA
+  ollama/local/viejo:1b | suite:ejemplo-facturacion | REJECTED | aplicable=False | rev 1 | 2026-11-18T20:49:23.511970+00:00  <- AUDITORÍA
+  ollama/local/gemma4:12b | suite:ejemplo-facturacion | CERTIFIED | aplicable=True | rev 1 | 2026-10-19T13:55:46.790869+00:00
+  m_707e261b9c | llm.task | CERTIFIED | aplicable=True | rev 1 | 2026-10-18T07:18:52.130540+00:00
+  model_57cd92e11f | c | CERTIFIED | aplicable=True | rev 5 | 2026-10-18T07:18:49.390570+00:00
+flows/apps: 200 [{"app":"agora","known":true},{"app":"agora_desktop","known":true},{"app":"ai_broker","known":true},{"app":"athena","known":true},{"app":"chatygpt","known":true},{"app":"gestion_favoritos","known":tru
+
+flows/events: 200
+  api_agora_20261118 [('api', 'PUT /api/v1/credentials/broker · 200')]
+  api_model_drift_20261118 [('api', 'GET /api/v1/credentials/broker · 200'), ('api', 'POST /api/v1/certifications · 201'), ('api', 'GET /api/v1/credentials/broker · 200'), ('api', 'POST /api/v1/certifications · 201'), ('api', 'GET /api/v1/credentials/broker · 200'), ('api', 'GET /api/v1/certifications · 200')]
+  run-20261118-204819-1e722a [('decision', 'ALLOW · model_drift:broker'), ('receipt', 'accepted'), ('request', 'tirada de la suite ejemplo-facturacion'), ('response', 'tirada completed'), ('receipt', 'succeeded')]
+  run-20261118-204820-0d9337 [('decision', 'ALLOW · model_drift:broker'), ('receipt', 'accepted'), ('request', 'tirada de la suite ejemplo-facturacion'), ('response', 'tirada completed'), ('receipt', 'succeeded')]
+  run-20261118-204923-cf0152 [('decision', 'ALLOW · model_drift:broker'), ('receipt', 'accepted'), ('request', 'tirada de la suite ejemplo-facturacion'), ('response', 'tirada completed'), ('receipt', 'succeeded')]
+  run-20261118-204924-ba4b41 [('decision', 'ALLOW · model_drift:broker'), ('receipt', 'accepted'), ('request', 'tirada de la suite ejemplo-facturacion'), ('response', 'tirada completed'), ('receipt', 'succeeded')]
+  run-20261118-204951-395081 [('decision', 'ALLOW · model_drift:broker'), ('receipt', 'accepted'), ('request', 'tirada de la suite ejemplo-facturacion')]
+
+Nota de atribución (arbitraje P-10): las 3 lecturas «GET /api/v1/credentials/broker» del flujo
+api_model_drift_20261118 son anteriores a esta lectura y a R00/R01 (21:08-21:17). Corresponden,
+probablemente, a las tres ejecuciones del arnés de la ventana (dos recorridos completos y el modo
+«cerrar»), que construyen el cliente del Broker con el token que reparte Core. Los dos
+«POST /api/v1/certifications · 201» son las certificaciones ficticias listadas arriba. R00/R01 pidieron
+el token del Broker a Core después de esta lectura y no aparecen aquí.
+
+--- Limpieza autorizada por el usuario (2026-11-18 21:24) ---
+copia de seguridad: ai_os_core.antes-borrar-certs-auditoria-20261118-212429.db
+filas a borrar: [('ollama/local/nuevo:1b', 'REJECTED', '2026-11-18T20:49:24.639857+00:00'), ('ollama/local/viejo:1b', 'REJECTED', '2026-11-18T20:49:23.511970+00:00')]
+filas borradas: 2
+certificaciones model_drift que devuelve ahora la API de Core: ['ollama/local/gemma4:12b', 'm_707e261b9c', 'model_57cd92e11f']

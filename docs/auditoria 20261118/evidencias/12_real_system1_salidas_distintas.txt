@@ -1,0 +1,11 @@
+tiradas: completed 5 completed 5
+muestra A: Revisar una factura antes de pagarla permite detectar errores en los importes, cantidades o conceptos, evitando así cobr
+muestra B: Revisar una factura antes de pagarla te permite detectar errores o cargos incorrectos, evitando pagar por servicios no r
+veredicto sin S1: pass | con S1 sombra: pass | igual: True
+S1: resumen-01 fallback uncertain review INPUT_TOO_LARGE
+S1 métricas: system1_pairs 1 fallbacks 1 latency_ms 52 providers {'laya_mcp': 1} deep_analysis_executed 1
+direcciones con juez configurado: [('cost_usd', 'sin_cambio_observable', 'sin_direccion', None), ('latency_ms', 'sin_cambio_observable', 'sin_direccion', None), ('output_match', 'sin_cambio_observable', 'sin_direccion', None), ('output_tokens', 'sin_cambio_observable', 'sin_direccion', None)]
+
+Medición posterior (BD temporal de X05):
+  longitudes de las salidas (caracteres): [('gemma4:12b', 289), ('lfm2:24b', 287), ('gemma4:12b', 309), ('lfm2:24b', 253), ('gemma4:12b', 309), ('lfm2:24b', 253), ('gemma4:12b', 309), ('lfm2:24b', 253), ('gemma4:12b', 309), ('lfm2:24b', 253)]
+  tamaño del payload System 1 serializado: 1955 caracteres; de ellos input: 903

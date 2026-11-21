@@ -25,15 +25,26 @@ Un benchmark público dice qué modelo es mejor en general. Model_Drift responde
 | `model_drift.bat` | Envoltorio de la línea de comandos, para no recordar la ruta del venv |
 
 La interfaz de escritorio es Tkinter, que viene con Python: **sin dependencias nuevas, sin
-servidor, sin puerto y sin navegador**. Cuatro pestañas —Modelos, Ejecutar tirada, Tiradas y
-Comparar—, una barra de progreso real durante la tirada y un botón para cancelarla sin perder lo
-ya medido.
+servidor, sin puerto y sin navegador**. Cinco pestañas —Modelos, Ejecutar tirada, Tiradas,
+Comparar y Probar System 1—, una barra de progreso real durante la tirada y un botón para
+cancelarla sin perder lo ya medido. Atajos: **Ctrl+Intro** lanza (o compara, según la pestaña),
+**Esc** cancela y **F5** refresca.
+
+**Accesibilidad.** La ventana usa Tk 8.6, que no publica sus controles a UI Automation: Narrador o
+NVDA solo ven paneles sin nombre (comprobado el 18-nov-2026). Se puede manejar entera con teclado,
+pero **para lector de pantalla está el modo de texto accesible**: `model_drift.bat interactivo`
+(o `model-drift interactivo`). Menús numerados, una pregunta por línea y confirmación antes de gastar
+invocaciones; cubre catálogo, tiradas, detalle, comparación y reanudar, con los mismos comandos que la CLI.
+Las tiradas se eligen por su número en la lista. Para parar una tirada en marcha pulsa **Ctrl+C**: lo
+medido queda guardado, la tirada queda interrumpida y se continúa con la opción 6 («Reanudar»), que también
+existe como `model-drift reanudar <run_id> [--presupuesto USD]` y como botón en la pestaña «Tiradas».
 
 El informe HTML se genera como fichero y se abre en el navegador con un botón: Tkinter no pinta
 HTML y fingirlo con etiquetas sería peor.
 
-Con 162 modelos en el catálogo, las dos listas llevan **filtros por proveedor, por despliegue
-(`local`, `cloud`, `api`, o «remotos» agrupando los dos últimos), por texto y por despachables**.
+Con cientos de modelos en el catálogo (731 el 18-nov-2026), las dos listas llevan **filtros por proveedor, por despliegue
+(`local`, `cloud`, `api`, o «remotos» agrupando los dos últimos), por texto y por despachables**. Los nombres con barra —`lmstudio/local/qwen/qwen3.8-27b`—
+se miden igual que los demás: solo las dos primeras barras separan proveedor y despliegue.
 Los filtros son los mismos en las dos pestañas, y **elegir modelos y luego filtrar no pierde la
 elección**: se conserva, y la ventana dice cuántos elegidos quedan fuera del filtro en vez de
 lanzar la tirada con menos modelos de los que pediste.
@@ -217,16 +228,23 @@ ausencia; implementar el campo no demuestra por sí solo determinismo o identida
 
 ## AI OS Core como director (0.4.0)
 
-Opcional: sin `core_url` la app funciona igual que antes. Con `core_url` en `model_drift.yaml`
-(o `MODEL_DRIFT_CORE_URL`) y el token por app en `MODEL_DRIFT_CORE_TOKEN` (nunca en disco):
+Core se usa **si está instalado en el equipo**, aunque `core_url` esté comentado: la app lee el
+fichero de conexión que Core deja al arrancar (`%LOCALAPPDATA%\AIOSCore\conexion\model_drift.json`),
+así nadie pega tokens. También se activa con `core_url` en `model_drift.yaml` (o `MODEL_DRIFT_CORE_URL`)
+y el token por app en `MODEL_DRIFT_CORE_TOKEN` (nunca en disco). La barra de estado de la ventana dice
+si Core está activo. **Para trabajar sin director** —pruebas, arneses, otra máquina— pon
+`core_enabled: false` en el yaml o `MODEL_DRIFT_CORE_DISABLED=1`: si no, una tirada de prueba deja
+recibos y certificaciones en el Core real. Con Core activo:
 
 - cada tirada evalúa antes la política `model_drift:broker` y solo arranca con un ALLOW
   ejecutable; con DENY, aprobación pendiente, INDETERMINATE o Core caído **no se envía nada**;
 - deja en Core el recibo de la tirada (`accepted` → `succeeded`/`failed_terminal`/`cancelled`);
 - publica el veredicto de cada modelo sobre la suite como certificación
   (`model_id` = `proveedor/despliegue/modelo`, `capability_id` = `suite:<id>`, revisión = nº de
-  tiradas): media de pass_rate ≥ 0,8 con ≥ 3 casos aplicables → `CERTIFIED`; < 0,5 → `REJECTED`;
-  si no, `INDETERMINATE`. Con estas certificaciones Core decide qué modelos usan las demás apps.
+  tiradas de esa versión de la suite): media de pass_rate ≥ 0,8 con ≥ 3 casos aplicables **y** al
+  menos un 80 % de repeticiones con respuesta → `CERTIFIED`; < 0,5 → `REJECTED`; si no,
+  `INDETERMINATE`. Un caso sin ninguna respuesta cuenta como no superado. Con estas
+  certificaciones Core decide qué modelos usan las demás apps.
 
 Lo que Core no llega a apuntar (un recibo, una certificación) sale como AVISO y no invalida la tirada.
 Recorrido real: `scripts/verify_ai_os_core.py <core> <token_model_drift> <token_director> <carpeta>`
@@ -236,6 +254,53 @@ Recorrido real: `scripts/verify_ai_os_core.py <core> <token_model_drift> <token_
 llevan `flow_id` = id de la tirada, y la tirada informa de un salto Model_Drift → Broker al empezar
 y otro al terminar (respuesta o error, con invocaciones y duración). Uno por tirada, no por caso,
 para no inundar el monitor. Si el monitor no contesta, la tirada no se entera.
+
+**0.5.0 — auditoría del 18-nov-2026** (`docs/auditoria 20261118/`; regresión en
+`tests/test_auditoria_2026_11_18.py`).
+- **Fallos de ejecución visibles.** Nueva métrica `execution_success_rate` (repeticiones con salida / total)
+  en cada caso. Latencia, coste y tokens se miden solo con las invocaciones que respondieron: antes una
+  respuesta de error «mejoraba» la latencia. Un caso que deja de responder es `fallo_nuevo` y, con
+  `block_on_new_failures: true` (por defecto), **bloquea** aunque ninguna métrica declarada lo haga.
+- **Nada medido se pierde.** La tirada se guarda mientras avanza (estado `running`); si se corta por un
+  error o se cierra el proceso queda `interrupted` con lo medido. Una tirada sin ninguna invocación
+  (ningún caso aplicable) es `failed`, no `completed`. Cerrar la ventana con una tirada en marcha la
+  cancela y espera a que quede guardada.
+- **El Broker no se contamina por accidente.** Solo un 422 que nombra `exclude_from_model_learning`, y si
+  `/capabilities` no la anunció, apaga la exclusión; si se pierde a mitad, la tirada se para salvo
+  `accept_learning_contamination`. Cancelar actúa también mientras se espera a una tarea y la cancela en el
+  Broker (`DELETE /api/v1/tasks/{id}`), igual que al agotar el plazo propio.
+- **Metamórficas que concluyen.** Cada relación se evalúa en cada repetición (antes una vez por caso, que
+  nunca podía ser significativa) y sus variantes cuentan como invocaciones, se guardan con `variant_id` y
+  respetan presupuesto y cancelación. Cuesta `repeticiones × variantes` invocaciones más: la ventana
+  estima el total antes de lanzar. Una variante sin salida deja la relación sin evaluar, no incumplida.
+- **Evidencia por métrica.** Las aserciones dan dirección a `pass_rate`; una relación, a su `mr:*`;
+  `output_match` solo la recibe de un juez calibrado o de una etiqueta humana `correcta`.
+- **Juez conectado.** Con `judge_model`, `comparar` hace juzgar en los dos órdenes los casos cuya salida
+  cambió y guarda cada juicio en `judgement`. Solo da dirección si el juez está calibrado:
+  `model-drift calibrar-juez --pares pares.csv` (CSV `case_id,pregunta,respuesta_a,respuesta_b,etiqueta[,etiqueta2]`
+  con etiquetas `a`/`b`/`empate` puestas por personas) mide concordancia, autoconsistencia y sesgo de
+  posición y publica el resultado en `judge_metrics`.
+- **Comparabilidad.** Temperatura, semilla, `top_p` o tope de tokens distintos hacen las tiradas no
+  comparables. `comparar` carga la suite del manifiesto si no se indica, y en los dos casos exige que
+  sea la misma versión (hash). Los casos «no aplica» se informan aparte y no cuentan como indeterminados.
+- **El caso llega entero.** Turnos previos y `context.documents` se escriben delante de la pregunta; antes
+  solo viajaba el último mensaje. Un caso de un solo mensaje se envía exactamente igual que antes.
+- **Embeddings de verdad.** `embedding_model` se usa en las tiradas (antes no se pasaba al motor) y la
+  app avisa si una suite con `semantic_similarity` va a quedar como «no aplica».
+- `ejecutar` ya no tiene `--politica` (la política se aplica al comparar) y, por defecto, son 5
+  repeticiones; con menos avisa. Mensajes de `evaluar-tratamientos` en español y, si el conjunto de
+  métricas de un artefacto no vale, dice qué claves sobran o faltan.
+- Ventana: el sondeo del Broker ya no congela la ventana; un error al lanzar sale en un diálogo; la tabla
+  de comparación ordena por gravedad, pinta los fallos aparte, escribe «—» donde no hay cambio y filtra
+  «solo cambios»; barras de desplazamiento y barra de estado visibles a tamaño mínimo; «Consultar catálogo»
+  ya no repite calibraciones (botón propio en «Probar System 1»).
+
+**Problema conocido del Broker (18-nov-2026, B-5).** La revisión semántica System 1 cae siempre a Laya:
+Nimble (`ollama_system1/nimble:latest`) responde `MODEL_CAPABILITY_MISMATCH` a cualquier juicio, también
+fijado con `target`, y Laya rechaza con `INPUT_TOO_LARGE` entradas de ~900 caracteres y, con entradas
+mínimas, clasificó como `regression_candidate` dos frases equivalentes. Model_Drift lo trata como fallback
+y no cambia el veredicto. Hay que revisar en el PC IA (LARM/Broker) por qué la variante Nimble no anuncia
+la capacidad `decision`. Evidencia: `docs/auditoria 20261118/evidencias/13_system1_metricas_broker.txt`.
 
 **0.4.7 — plan de cambios del 13-nov-2026.**
 - Una métrica **bloqueante** excedida da `blocked` (y el CLI sale con 3) aunque otra mejore; antes salía
@@ -277,24 +342,28 @@ Las pruebas no necesitan un Broker vivo: `tests/broker_fake.py` monta un Broker 
 
 ```
 model_drift/
-  domain.py         vocabulario: cambio, deriva, dirección, evidencia
-  statistics.py     unidad estadística, McNemar, bootstrap, BH, potencia
-  comparison.py     motor de comparación: los dos niveles
-  policy.py         SESOI y regression_policy, sin score global
-  fingerprint.py    huella de ejecución en tres capas
-  manifest.py       manifiesto y regla de comparabilidad
-  oracles.py        familia A: aserciones deterministas
-  metamorphic.py    familia D: relaciones formales
-  judge.py          familia C: juez anonimizado con su error conocido
-  embeddings.py     instrumento de similitud y calibración de umbrales
-  runner.py         motor de ejecución de una tirada
-  report.py         informes HTML y de terminal
-  gui.py            la ventana de escritorio (Tkinter)
-  cli.py            la línea de comandos
-  broker_client.py  cliente del Broker
-  broker_contracts.py  espejo del contrato — actualizar con cada cambio del Broker
-suites/ejemplo/     suite de demostración, ejecutada por las pruebas
-relaciones/         relaciones metamórficas de ejemplo
+  domain.py           vocabulario: cambio, deriva, dirección, evidencia
+  statistics/         unidad estadística, McNemar, Fisher, bootstrap, BH, potencia
+  comparison/         motor de comparación (comparador, contraste, evidencia, servicio)
+  policy.py           SESOI y regression_policy, sin score global
+  fingerprint.py      huella de ejecución en tres capas
+  manifest.py         manifiesto y regla de comparabilidad
+  oracles/            familia A: aserciones deterministas (estructura, SQL, citas, semántica…)
+  metamorphic.py      familia D: relaciones formales
+  judge.py            familia C: juez anonimizado, su calibración y su persistencia
+  embeddings.py       instrumento de similitud y calibración de umbrales
+  runner/             motor de ejecución de una tirada (base, invocación, manifiesto, ejecución)
+  report.py           informes HTML y de terminal
+  gui/                la ventana de escritorio (Tkinter), una pieza por zona y pestaña
+  cli.py              la línea de comandos
+  broker_client/      cliente del Broker (transporte, catálogo, invocación, huella, System 1)
+  broker_contracts.py espejo del contrato — actualizar con cada cambio del Broker
+  calibration/        «Probar System 1»: maestro, alumno, análisis y artefactos
+  system1*.py         revisión semántica System 1 (en sombra por defecto)
+  external_treatments.py  importación verificada de R3/R4 de Local AI Lab
+  ai_os_core.py       AI OS Core como director: permiso, recibos y certificaciones
+suites/ejemplo/       suite de demostración, ejecutada por las pruebas
+relaciones/           relaciones metamórficas de ejemplo
 ```
 
 > `broker_contracts.py` espeja el contrato del AI Broker. **Cada cambio del contrato del Broker exige actualizarlo en el mismo cambio**, igual que en el Knowledge_Orchestrator.

@@ -410,3 +410,71 @@ def _parse_verdict(text: str) -> tuple[Verdict, str]:
     if crudo in {"empate", "tie", "igual"}:
         return Verdict.empate, motivo
     return Verdict.invalido, f"veredicto no reconocido: {crudo!r}"
+
+
+# --------------------------------------------------------------------------
+# Persistencia y uso en la comparación (auditoría 18-nov, H-22)
+# --------------------------------------------------------------------------
+
+
+def direccion_del_juicio(juicio: PairJudgement) -> str | None:
+    """«mejora», «regresion» o «cambio_neutro» para la candidata; None si el juicio no vale.
+
+    Un juicio que se contradice al cambiar el orden, o con un veredicto inválido, no da
+    dirección: descontar el sesgo de posición es justo para esto.
+    """
+    if not juicio.consistent or juicio.verdict is Verdict.invalido:
+        return None
+    favorece = juicio.favors_candidate
+    if favorece is None:
+        return "cambio_neutro"
+    return "mejora" if favorece else "regresion"
+
+
+def guardar_juicio(db: Any, run_id: str, juicio: PairJudgement, juez: Judge) -> None:
+    """Deja el juicio en `judgement`: se puede revisar o rehacer sin volver a invocar."""
+    from datetime import UTC, datetime
+
+    db.insert("judgement", {
+        "judgement_id": juicio.judgement_id,
+        "run_id": run_id,
+        "case_id": juicio.case_id,
+        "judge_instrument": juez.instrument().identity,
+        "rubric_instrument": juez.rubric_instrument().identity,
+        "presented_order": f"{juicio.verdict_ab.value}|{juicio.verdict_ba.value}",
+        "verdict": juicio.verdict.value,
+        "reason": (juicio.reason_ab or juicio.reason_ba)[:400],
+        "created_at": datetime.now(UTC).isoformat(),
+    })
+
+
+def guardar_calibracion(db: Any, juez: Judge) -> str:
+    """Publica las métricas del juez en `judge_metrics`. Devuelve el identificador."""
+    import json
+    import uuid
+
+    calibrado, motivos = juez.metrics.is_calibrated(juez.config)
+    identificador = f"calib-judge-{uuid.uuid4().hex[:12]}"
+    m = juez.metrics
+    db.insert("judge_metrics", {
+        "run_id": identificador,
+        "judge_instrument": juez.instrument().identity,
+        "position_bias": m.position_bias,
+        "judge_self_consistency": m.judge_self_consistency,
+        "judge_human_agreement": m.judge_human_agreement,
+        "human_human_agreement": m.human_human_agreement,
+        "kappa_kind": m.kappa_kind,
+        "calibrated": calibrado,
+        "detail_json": json.dumps({**m.detail, "n_calibration": m.n_calibration, "motivos": motivos},
+                                  ensure_ascii=False),
+    })
+    return identificador
+
+
+def juez_calibrado(db: Any, juez: Judge) -> bool:
+    """Si la última calibración publicada de ESTE juez (modelo y rúbrica) lo da por calibrado."""
+    fila = db.query_one(
+        "SELECT calibrated FROM judge_metrics WHERE judge_instrument = ? ORDER BY rowid DESC LIMIT 1",
+        (juez.instrument().identity,),
+    )
+    return bool(fila and fila["calibrated"])

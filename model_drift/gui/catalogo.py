@@ -6,11 +6,7 @@ fiable la elección es que un filtro no la borre por detrás.
 """
 from __future__ import annotations
 
-from pathlib import Path
-
 from model_drift.broker_contracts import ModelCatalogEntry, ModelReference
-from model_drift.calibration.runner import revalidate_changed
-from model_drift.db import Database
 from model_drift.gui.base import VentanaBase
 from model_drift.gui.comunes import REMOTOS, Mensaje, _tri
 
@@ -145,18 +141,10 @@ class CatalogoMixin(VentanaBase):
         self.cancelar.clear()
 
         def trabajo() -> Mensaje:
+            # Solo consulta. Repetir calibraciones System 1 cuesta invocaciones: tiene su
+            # propio botón en «Probar System 1» (auditoría 18-nov, H-16).
             with self._cliente(base_url, token) as cliente:
-                entries = cliente.catalog(refresh=True)
-                self.cola.put(Mensaje("catalogo", entries))
-                with Database(self.config_app.database) as db:
-                    reports = revalidate_changed(
-                        cliente, db, self.config_app.reports_dir, cancel=self.cancelar,
-                        progress=lambda text: self.cola.put(Mensaje("log", text)),
-                    )
-                if reports:
-                    report = reports[-1]
-                    return Mensaje("calibration", (report, Path(report.artifact_html_path or "")))
-                return Mensaje("log", "Catálogo actualizado.")
+                return Mensaje("catalogo", cliente.catalog(refresh=True))
 
         self._en_hilo(trabajo)
 

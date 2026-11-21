@@ -1,0 +1,1 @@
+G09 tras cerrar con 'Sí': peticiones enviadas al Broker antes de cerrar=9, tiradas guardadas=0, invocaciones guardadas=0

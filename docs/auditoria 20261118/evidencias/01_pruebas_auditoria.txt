@@ -1,0 +1,112 @@
+FFFFFFF.FFFFF.FFFT18: status=aborted invocaciones=9 coste=0.000108 tope=0.0001 guardada=[{'status': 'aborted'}]
+.T19: status=failed invocaciones=1 errores={'AUTH: ADMIN_AUTH_REQUIRED': 1}
+.FFFF
+================================== FAILURES ===================================
+E   AssertionError: tras un 422 ajeno, las invocaciones siguientes salen SIN exclude_from_model_learning: supports_learning_exclusion=False, garantías perdidas=['aislamiento del aprendizaje: el Broker no admite exclude_from_model_learning (Cambio 4 del contrato). Esta tirada altera las estadísticas del router.']
+    assert None is True
+     +  where None = <built-in method get of dict object at 0x00000288B05B2E40>('exclude_from_model_learning')
+     +    where <built-in method get of dict object at 0x00000288B05B2E40> = {'idempotency_key': 'md-b04f659d13fd4525a3a0c885debffb45', 'request_id': 'md-92c67753b50e', 'inference_kind': 'chat', 'content': {'prompt': 'otro caso normal', 'metadata': {'origin': 'model_drift', 'run_group': 'model-drift'}}, ...}.get
+D:\Desarrollo\Proyectos TFM\Model_Drift\docs\auditoria 20261118\pruebas\test_auditoria_20261118.py:108: AssertionError: tras un 422 ajeno, las invocaciones siguientes salen SIN exclude_from_model_learning: supports_learning_exclusion=False, garantías perdidas=['aislamiento del aprendizaje: el Broker no admite exclude_from_model_learning (Cambio 4 del contrato). Esta tirada altera las estadísticas del router.']
+E   AssertionError: peticiones al Broker=7, RunOutput.invocations=5, filas en invocation=5
+    assert (5 == 7)
+     +  where 5 = RunOutput(run_id='run-20261118-213715-d0ebb1', manifest=RunManifest(run_id='run-20261118-213715-d0ebb1', created_at=da...ple_tools={})}, invocations=5, cost_usd=1.5e-05, aborted_reason=None, failed_invocations=0, errors={}, core_notices=[]).invocations
+D:\Desarrollo\Proyectos TFM\Model_Drift\docs\auditoria 20261118\pruebas\test_auditoria_20261118.py:144: AssertionError: peticiones al Broker=7, RunOutput.invocations=5, filas en invocation=5
+E   AssertionError: las variantes fallaron por PROVIDER_TIMEOUT y la relación quedó como incumplida: case_score=0.0, failed_repetitions=0
+    assert (CaseOutcome(case_id='mr-01', model_key='ollama/local/viejo:1b', metric='mr:mr-distractor', case_score=0.0, case_stabil... is_unstable=False, is_not_applicable=False, not_applicable_reason=None, values=[0.0], measurement_deterministic=False) is None or False or 0 > 0)
+     +  where False = CaseOutcome(case_id='mr-01', model_key='ollama/local/viejo:1b', metric='mr:mr-distractor', case_score=0.0, case_stabil... is_unstable=False, is_not_applicable=False, not_applicable_reason=None, values=[0.0], measurement_deterministic=False).is_not_applicable
+     +  and   0 = CaseOutcome(case_id='mr-01', model_key='ollama/local/viejo:1b', metric='mr:mr-distractor', case_score=0.0, case_stabil... is_unstable=False, is_not_applicable=False, not_applicable_reason=None, values=[0.0], measurement_deterministic=False).failed_repetitions
+D:\Desarrollo\Proyectos TFM\Model_Drift\docs\auditoria 20261118\pruebas\test_auditoria_20261118.py:165: AssertionError: las variantes fallaron por PROVIDER_TIMEOUT y la relación quedó como incumplida: case_score=0.0, failed_repetitions=0
+E   AssertionError: base=1.0 cand=0.0 -> indeterminado/sin_direccion; notas=['1 y 1 repeticiones no bastan para decidir este caso: el contraste exacto no puede bajar del nivel exigido por muy grande que sea la diferencia. Sube las repeticiones.']
+    assert <ChangeDirection.sin_direccion: 'sin_direccion'> is <ChangeDirection.regresion: 'regresion'>
+     +  where <ChangeDirection.sin_direccion: 'sin_direccion'> = ComparisonOutcome(case_id='mr-01', metric='mr:mr-distractor', change_status=<ChangeStatus.indeterminado: 'indeterminad...o: el contraste exacto no puede bajar del nivel exigido por muy grande que sea la diferencia. Sube las repeticiones.']).change_direction
+     +  and   <ChangeDirection.regresion: 'regresion'> = ChangeDirection.regresion
+D:\Desarrollo\Proyectos TFM\Model_Drift\docs\auditoria 20261118\pruebas\test_auditoria_20261118.py:185: AssertionError: base=1.0 cand=0.0 -> indeterminado/sin_direccion; notas=['1 y 1 repeticiones no bastan para decidir este caso: el contraste exacto no puede bajar del nivel exigido por muy grande que sea la diferencia. Sube las repeticiones.']
+E   AssertionError: tirada candidata: 24/30 invocaciones sin salida; veredicto=pass; pass_rate=[('json-0', 'fallo_nuevo', 1.0), ('json-1', 'fallo_nuevo', 1.0), ('json-2', 'fallo_nuevo', 1.0), ('json-3', 'fallo_nuevo', 1.0), ('json-4', 'fallo_nuevo', 1.0), ('json-5', 'fallo_nuevo', 1.0)]
+    assert <RunVerdict.pass_: 'pass'> is not <RunVerdict.pass_: 'pass'>
+     +  where <RunVerdict.pass_: 'pass'> = RunVerdictReport(verdict=<RunVerdict.pass_: 'pass'>, metrics=[MetricVerdict(metric='cost_usd', severity=<Severity.info..., blocking_exceeded=[], warnings_raised=[], improved=[], worsened=[], indeterminate_cases=0, total_cases=6, reasons=[]).verdict
+     +    where RunVerdictReport(verdict=<RunVerdict.pass_: 'pass'>, metrics=[MetricVerdict(metric='cost_usd', severity=<Severity.info..., blocking_exceeded=[], warnings_raised=[], improved=[], worsened=[], indeterminate_cases=0, total_cases=6, reasons=[]) = ComparisonReport(baseline_run_id='run-20261118-213715-40310b', candidate_run_id='run-20261118-213715-b4c480', comparab...6, n_indeterminate=0, n_not_applicable=0, n_unstable=0, minimum_detectable_effect=None, notes=[], semantic_review=None).verdict
+     +  and   <RunVerdict.pass_: 'pass'> = RunVerdict.pass_
+D:\Desarrollo\Proyectos TFM\Model_Drift\docs\auditoria 20261118\pruebas\test_auditoria_20261118.py:237: AssertionError: tirada candidata: 24/30 invocaciones sin salida; veredicto=pass; pass_rate=[('json-0', 'fallo_nuevo', 1.0), ('json-1', 'fallo_nuevo', 1.0), ('json-2', 'fallo_nuevo', 1.0), ('json-3', 'fallo_nuevo', 1.0), ('json-4', 'fallo_nuevo', 1.0), ('json-5', 'fallo_nuevo', 1.0)]
+E   AssertionError: tokens por repetición del candidato (json-0)=[0.0, 0.0, 0.0, 0.0, 3.0]; casos con 'mejora' de tokens=['json-0', 'json-1', 'json-2', 'json-3', 'json-4', 'json-5']
+    assert (0.0 not in [0.0, 0.0, 0.0, 0.0, 3.0])
+D:\Desarrollo\Proyectos TFM\Model_Drift\docs\auditoria 20261118\pruebas\test_auditoria_20261118.py:261: AssertionError: tokens por repetición del candidato (json-0)=[0.0, 0.0, 0.0, 0.0, 3.0]; casos con 'mejora' de tokens=['json-0', 'json-1', 'json-2', 'json-3', 'json-4', 'json-5']
+E   AssertionError: output_match 1.0->0.0: cambio_significativo/regresion con evidencia EvidenceKind.oraculo_determinista
+    assert <ChangeDirection.regresion: 'regresion'> is <ChangeDirection.sin_direccion: 'sin_direccion'>
+     +  where <ChangeDirection.regresion: 'regresion'> = ComparisonOutcome(case_id='cap-01', metric='output_match', change_status=<ChangeStatus.cambio_significativo: 'cambio_s...ado_relevante: 'detectado_relevante'>, comparability=<Comparability.ok: 'ok'>, change_taxonomy=['contenido'], notes=[]).change_direction
+     +  and   <ChangeDirection.sin_direccion: 'sin_direccion'> = ChangeDirection.sin_direccion
+D:\Desarrollo\Proyectos TFM\Model_Drift\docs\auditoria 20261118\pruebas\test_auditoria_20261118.py:289: AssertionError: output_match 1.0->0.0: cambio_significativo/regresion con evidencia EvidenceKind.oraculo_determinista
+E   AssertionError: excepción ValidationError tras 8 tareas enviadas: tiradas guardadas=0, invocaciones guardadas=0
+    assert (0 == 1 or 0 > 0)
+D:\Desarrollo\Proyectos TFM\Model_Drift\docs\auditoria 20261118\pruebas\test_auditoria_20261118.py:358: AssertionError: excepción ValidationError tras 8 tareas enviadas: tiradas guardadas=0, invocaciones guardadas=0
+E   AssertionError: requested_params base={'temperature': 0.0, 'seed': 1234} cand={'temperature': 0.9}; comparable=True
+    assert not True
+     +  where True = ComparabilityReport(comparable=True, issues=[], fingerprint_notes=[]).comparable
+     +    where ComparabilityReport(comparable=True, issues=[], fingerprint_notes=[]) = ComparisonReport(baseline_run_id='run-20261118-213721-505d02', candidate_run_id='run-20261118-213721-11fadf', comparab...6, n_indeterminate=0, n_not_applicable=0, n_unstable=0, minimum_detectable_effect=None, notes=[], semantic_review=None).comparability
+D:\Desarrollo\Proyectos TFM\Model_Drift\docs\auditoria 20261118\pruebas\test_auditoria_20261118.py:380: AssertionError: requested_params base={'temperature': 0.0, 'seed': 1234} cand={'temperature': 0.9}; comparable=True
+E   AssertionError: prompt enviado al Broker: '¿Cómo se llama mi cliente?'
+    assert ('ACME-7731' in '¿Cómo se llama mi cliente?')
+D:\Desarrollo\Proyectos TFM\Model_Drift\docs\auditoria 20261118\pruebas\test_auditoria_20261118.py:410: AssertionError: prompt enviado al Broker: '¿Cómo se llama mi cliente?'
+E   AssertionError: AppConfig().repetitions=3
+    assert 3 >= 5
+     +  where 3 = AppConfig(broker_url='https://192.168.1.52:8765', core_url=None, database='state/model_drift.sqlite', reports_dir='inf...ip=False, require_calibrated_for_skip=True), allow_code_execution=False, accept_learning_contamination=False, extra={}).repetitions
+     +    where AppConfig(broker_url='https://192.168.1.52:8765', core_url=None, database='state/model_drift.sqlite', reports_dir='inf...ip=False, require_calibrated_for_skip=True), allow_code_execution=False, accept_learning_contamination=False, extra={}) = load()
+     +      where load = AppConfig.load
+D:\Desarrollo\Proyectos TFM\Model_Drift\docs\auditoria 20261118\pruebas\test_auditoria_20261118.py:423: AssertionError: AppConfig().repetitions=3
+E   AssertionError: referencia de modelo inválida: 'nvidia/api/meta/llama-3.1-8b-instruct'. Formato: proveedor/despliegue/modelo (por ejemplo ollama/local/qwen3:8b)
+    assert (None is not None)
+D:\Desarrollo\Proyectos TFM\Model_Drift\docs\auditoria 20261118\pruebas\test_auditoria_20261118.py:437: AssertionError: referencia de modelo inválida: 'nvidia/api/meta/llama-3.1-8b-instruct'. Formato: proveedor/despliegue/modelo (por ejemplo ollama/local/qwen3:8b)
+E   AssertionError: json-0 por métrica={'cost_usd': ('fallo_nuevo', 'mejora'), 'latency_ms': ('fallo_nuevo', 'mejora'), 'output_tokens': ('fallo_nuevo', 'mejora'), 'pass_rate': ('indeterminado', 'sin_direccion')}; veredicto=pass
+    assert ('indeterminado' == 'fallo_nuevo'
+      
+      - fallo_nuevo
+      + indeterminado)
+D:\Desarrollo\Proyectos TFM\Model_Drift\docs\auditoria 20261118\pruebas\test_auditoria_20261118.py:490: AssertionError: json-0 por métrica={'cost_usd': ('fallo_nuevo', 'mejora'), 'latency_ms': ('fallo_nuevo', 'mejora'), 'output_tokens': ('fallo_nuevo', 'mejora'), 'pass_rate': ('indeterminado', 'sin_direccion')}; veredicto=pass
+E   AssertionError: veredicto=indeterminado; razones=['2 de 6 casos indeterminados, por encima del 30% tolerado: la tirada no concluye']; no aplicables=2; indeterminados=2/6
+    assert <RunVerdict.indeterminado: 'indeterminado'> is <RunVerdict.pass_: 'pass'>
+     +  where <RunVerdict.indeterminado: 'indeterminado'> = RunVerdictReport(verdict=<RunVerdict.indeterminado: 'indeterminado'>, metrics=[MetricVerdict(metric='cost_usd', severi...te_cases=2, total_cases=6, reasons=['2 de 6 casos indeterminados, por encima del 30% tolerado: la tirada no concluye']).verdict
+     +    where RunVerdictReport(verdict=<RunVerdict.indeterminado: 'indeterminado'>, metrics=[MetricVerdict(metric='cost_usd', severi...te_cases=2, total_cases=6, reasons=['2 de 6 casos indeterminados, por encima del 30% tolerado: la tirada no concluye']) = ComparisonReport(baseline_run_id='run-20261118-213723-ab2914', candidate_run_id='run-20261118-213723-3f0242', comparab...4, n_indeterminate=2, n_not_applicable=2, n_unstable=0, minimum_detectable_effect=None, notes=[], semantic_review=None).verdict
+     +  and   <RunVerdict.pass_: 'pass'> = RunVerdict.pass_
+D:\Desarrollo\Proyectos TFM\Model_Drift\docs\auditoria 20261118\pruebas\test_auditoria_20261118.py:516: AssertionError: veredicto=indeterminado; razones=['2 de 6 casos indeterminados, por encima del 30% tolerado: la tirada no concluye']; no aplicables=2; indeterminados=2/6
+E   AssertionError: seed_fijada=False; el manifiesto afirma: ['control de determinismo: el Broker no envió la semilla en todas las invocaciones (seed_status != sent). La tirada NO es reproducible.']
+    assert not ['control de determinismo: el Broker no envió la semilla en todas las invocaciones (seed_status != sent). La tirada NO es reproducible.']
+D:\Desarrollo\Proyectos TFM\Model_Drift\docs\auditoria 20261118\pruebas\test_auditoria_20261118.py:534: AssertionError: seed_fijada=False; el manifiesto afirma: ['control de determinismo: el Broker no envió la semilla en todas las invocaciones (seed_status != sent). La tirada NO es reproducible.']
+E   AssertionError: llamadas a compare_runs en producción=[('cli.py', 'policy'), ('comparison/service.py', 'suite policy'), ('comparison/service.py', 'suite policy system1 broker judge')]
+    assert []
+D:\Desarrollo\Proyectos TFM\Model_Drift\docs\auditoria 20261118\pruebas\test_auditoria_20261118.py:590: AssertionError: llamadas a compare_runs en producción=[('cli.py', 'policy'), ('comparison/service.py', 'suite policy'), ('comparison/service.py', 'suite policy system1 broker judge')]
+E   AssertionError: pass_rate de sem-01=None; métricas registradas=['cost_usd', 'latency_ms', 'output_tokens']
+    assert (None is not None)
+D:\Desarrollo\Proyectos TFM\Model_Drift\docs\auditoria 20261118\pruebas\test_auditoria_20261118.py:606: AssertionError: pass_rate de sem-01=None; métricas registradas=['cost_usd', 'latency_ms', 'output_tokens']
+E   AssertionError: 25/40 invocaciones sin salida; certificación=[{'model_id': 'ollama/local/viejo:1b', 'capability_id': 'suite:audit', 'version': '1', 'source_system': 'model_drift', 'evaluation_verdict': 'CERTIFIED', 'is_applicable': True, 'revision': 1}]
+    assert ([{'model_id': 'ollama/local/viejo:1b', 'capability_id': 'suite:audit', 'version': '1', 'source_system': 'model_drift', ...}] and 'CERTIFIED' != 'CERTIFIED')
+D:\Desarrollo\Proyectos TFM\Model_Drift\docs\auditoria 20261118\pruebas\test_auditoria_20261118.py:631: AssertionError: 25/40 invocaciones sin salida; certificación=[{'model_id': 'ollama/local/viejo:1b', 'capability_id': 'suite:audit', 'version': '1', 'source_system': 'model_drift', 'evaluation_verdict': 'CERTIFIED', 'is_applicable': True, 'revision': 1}]
+E   AssertionError: core_settings()=('http://127.0.0.1:9', 'x')
+    assert <model_drift.ai_os_core.CoreClient object at 0x00000288B0601F90> is None
+     +  where <model_drift.ai_os_core.CoreClient object at 0x00000288B0601F90> = core_client()
+     +    where core_client = AppConfig(broker_url='https://192.168.1.52:8765', core_url=None, database='state/model_drift.sqlite', reports_dir='inf...ip=False, require_calibrated_for_skip=True), allow_code_execution=False, accept_learning_contamination=False, extra={}).core_client
+D:\Desarrollo\Proyectos TFM\Model_Drift\docs\auditoria 20261118\pruebas\test_auditoria_20261118.py:649: AssertionError: core_settings()=('http://127.0.0.1:9', 'x')
+=================================== PASSES ====================================
+=========================== short test summary info ===========================
+PASSED docs/auditoria 20261118/pruebas/test_auditoria_20261118.py::test_t08_comparar_sin_suite_no_debe_aprobar_una_caida_total
+PASSED docs/auditoria 20261118/pruebas/test_auditoria_20261118.py::test_t14_una_tirada_cancelada_a_medias_avisa_al_compararla
+PASSED docs/auditoria 20261118/pruebas/test_auditoria_20261118.py::test_t18_presupuesto_agotado_aborta_guarda_y_no_se_pasa
+PASSED docs/auditoria 20261118/pruebas/test_auditoria_20261118.py::test_t19_credencial_rechazada_deja_la_tirada_failed
+FAILED docs/auditoria 20261118/pruebas/test_auditoria_20261118.py::test_t01_un_422_ajeno_no_debe_apagar_la_exclusion_del_aprendizaje
+FAILED docs/auditoria 20261118/pruebas/test_auditoria_20261118.py::test_t02_las_variantes_metamorficas_cuentan_como_invocaciones_y_se_guardan
+FAILED docs/auditoria 20261118/pruebas/test_auditoria_20261118.py::test_t03_una_variante_que_falla_no_es_un_incumplimiento_de_la_relacion
+FAILED docs/auditoria 20261118/pruebas/test_auditoria_20261118.py::test_t04_una_relacion_metamorfica_puede_llegar_a_dar_direccion
+FAILED docs/auditoria 20261118/pruebas/test_auditoria_20261118.py::test_t05_fallar_4_de_cada_5_veces_no_puede_salir_como_sin_regresion
+FAILED docs/auditoria 20261118/pruebas/test_auditoria_20261118.py::test_t06_las_repeticiones_fallidas_no_entran_en_latencia_ni_tokens
+FAILED docs/auditoria 20261118/pruebas/test_auditoria_20261118.py::test_t07_output_match_nunca_da_direccion
+FAILED docs/auditoria 20261118/pruebas/test_auditoria_20261118.py::test_t09_lo_medido_antes_de_un_error_inesperado_se_conserva
+FAILED docs/auditoria 20261118/pruebas/test_auditoria_20261118.py::test_t10_temperaturas_distintas_no_son_comparables
+FAILED docs/auditoria 20261118/pruebas/test_auditoria_20261118.py::test_t11_el_caso_multiturno_llega_entero_al_modelo
+FAILED docs/auditoria 20261118/pruebas/test_auditoria_20261118.py::test_t12_sin_yaml_las_repeticiones_por_defecto_permiten_concluir
+FAILED docs/auditoria 20261118/pruebas/test_auditoria_20261118.py::test_t13_referencia_de_modelo_con_barra_en_el_nombre
+FAILED docs/auditoria 20261118/pruebas/test_auditoria_20261118.py::test_t15_un_caso_que_deja_de_responder_del_todo_no_es_una_mejora
+FAILED docs/auditoria 20261118/pruebas/test_auditoria_20261118.py::test_t16_los_casos_no_aplicables_no_vuelven_inconcluyente_la_comparacion
+FAILED docs/auditoria 20261118/pruebas/test_auditoria_20261118.py::test_t17_un_timeout_no_hace_afirmar_que_el_broker_no_envio_la_semilla
+FAILED docs/auditoria 20261118/pruebas/test_auditoria_20261118.py::test_t20_algun_recorrido_entrega_la_evidencia_del_juez_a_la_comparacion
+FAILED docs/auditoria 20261118/pruebas/test_auditoria_20261118.py::test_t21_asercion_semantica_sin_embeddings_no_desaparece_en_silencio
+FAILED docs/auditoria 20261118/pruebas/test_auditoria_20261118.py::test_t22_core_no_certifica_un_modelo_que_no_responde_la_mayoria
+FAILED docs/auditoria 20261118/pruebas/test_auditoria_20261118.py::test_t23_sin_core_url_no_hay_director_aunque_core_este_instalado
+19 failed, 4 passed in 10.30s

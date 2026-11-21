@@ -163,7 +163,7 @@ def test_el_token_del_broker_nunca_sale_del_fichero(tmp_path: Path, monkeypatch)
 
 def test_configuracion_ausente_usa_los_valores_por_defecto(tmp_path: Path) -> None:
     config = AppConfig.load(tmp_path / "no-existe.yaml")
-    assert config.repetitions == 3
+    assert config.repetitions == 5  # auditoría 18-nov, H-14: con menos no se puede concluir
     assert config.accept_learning_contamination is False
 
 

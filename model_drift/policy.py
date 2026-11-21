@@ -23,7 +23,9 @@ import yaml
 from pydantic import BaseModel, Field, model_validator
 
 from model_drift.domain import (
+    METRIC_EXECUTION,
     ChangeDirection,
+    ChangeStatus,
     Comparability,
     ComparisonOutcome,
     PracticalSignificance,
@@ -113,6 +115,10 @@ class RegressionPolicy(BaseModel):
     #: entera no concluye: un veredicto calculado sobre la mitad de la suite no
     #: es un veredicto.
     max_indeterminate_ratio: float = Field(default=0.3, ge=0.0, le=1.0)
+    #: Un caso que deja de producir salida (`fallo_nuevo`) o una caída relevante de
+    #: `execution_success_rate` bloquean aunque ninguna métrica declarada lo haga.
+    #: Sin esto un modelo que da timeouts salía `pass` (auditoría 18-nov, H-01).
+    block_on_new_failures: bool = True
 
     def rule_for(self, metric: str) -> MetricRule:
         """Regla de una métrica. Las no declaradas son informativas.
@@ -169,7 +175,7 @@ class RegressionPolicy(BaseModel):
                     config["minimum_practical_effect"] = float(config.pop("minimum_practical_effect_pct")) / 100.0
                 config.setdefault("severity", severity.value)
                 metrics[nombre] = MetricRule.model_validate(config)
-        extra = {key: raw[key] for key in ("fdr", "max_indeterminate_ratio") if key in raw}
+        extra = {key: raw[key] for key in ("fdr", "max_indeterminate_ratio", "block_on_new_failures") if key in raw}
         return cls(metrics=metrics, **extra)
 
 
@@ -221,6 +227,8 @@ class RunVerdictReport(BaseModel):
             )
         if self.verdict is RunVerdict.blocked:
             texto = "Bloqueado por: " + ", ".join(self.blocking_exceeded) + "."
+            if self.reasons:
+                texto += " " + "; ".join(self.reasons) + "."
             if self.improved:
                 texto += " Mejoran: " + ", ".join(self.improved) + " (no compensa una métrica bloqueante)."
             return texto
@@ -315,6 +323,19 @@ def evaluate_policy(
     bloqueantes = [
         item.metric for item in veredictos if item.severity is Severity.blocking and item.exceeds_tolerance
     ]
+    casos_caidos = sorted({
+        item.case_id
+        for lista in outcomes_by_metric.values()
+        for item in lista
+        if item.comparability is Comparability.ok
+        and (
+            item.change_status is ChangeStatus.fallo_nuevo
+            or (item.metric == METRIC_EXECUTION and item.is_regression
+                and item.practical_significance is PracticalSignificance.detectado_relevante)
+        )
+    })
+    if policy.block_on_new_failures and casos_caidos:
+        bloqueantes.append(METRIC_EXECUTION)
     avisos = [item.metric for item in veredictos if item.severity is Severity.warning and item.exceeds_tolerance]
     empeoran = [item.metric for item in veredictos if item.exceeds_tolerance]
     mejoran = [
@@ -327,7 +348,15 @@ def evaluate_policy(
     ]
 
     razones: list[str] = []
-    if total_cases and indeterminate_cases / total_cases > policy.max_indeterminate_ratio:
+    if METRIC_EXECUTION in bloqueantes:
+        # Un modelo que deja de responder bloquea aunque el resto no concluya: no hace falta
+        # potencia estadística para ver que no contestó.
+        razones.append(
+            f"{len(casos_caidos)} caso(s) dejaron de producir salida o la producen bastante menos: "
+            + ", ".join(casos_caidos)
+        )
+        veredicto = RunVerdict.blocked
+    elif total_cases and indeterminate_cases / total_cases > policy.max_indeterminate_ratio:
         razones.append(
             f"{indeterminate_cases} de {total_cases} casos indeterminados, por encima del "
             f"{policy.max_indeterminate_ratio:.0%} tolerado: la tirada no concluye"

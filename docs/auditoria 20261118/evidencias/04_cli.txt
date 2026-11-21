@@ -1,0 +1,60 @@
+$ model-drift tiradas
+run-20261019-145513-a2edbb  2026-10-19 15:55:13  ejemplo-facturacion  [failed]
+run-20261019-133849-44962e  2026-10-19 14:38:49  ejemplo-facturacion  [completed]
+run-20260816-162855-3fe786  2026-08-16 17:28:55  ejemplo-facturacion  [completed]
+run-20260816-093023-c39f17  2026-08-16 10:30:23  ejemplo-facturacion  [completed]
+[código de salida 0]
+
+$ model-drift potencia --casos 8
+Casos: 8 · tasa base supuesta: 90%
+Menor degradación detectable con potencia 0,8: 82.0%
+
+Curva de potencia:
+  caída de    2%  ->  potencia 0.00
+  caída de    5%  ->  potencia 0.00
+  caída de   10%  ->  potencia 0.00
+  caída de   20%  ->  potencia 0.01
+  caída de   30%  ->  potencia 0.01
+
+Un «sin cambio observable» por debajo del efecto mínimo detectable no es
+evidencia de que no haya cambio: es falta de potencia.
+[código de salida 0]
+
+$ model-drift modelos --proveedor lmstudio --buscar qwen3.8
+MODELO                                                     DESPACHABLE  CONTEXTO  TOOLS  VISION
+lmstudio/local/huihui-qwen3.8-27b-abliterated                  sí        32768      ?      ?   
+lmstudio/local/qwen/qwen3.8-27b                                sí        32768      ?      ?   
+lmstudio/local/qwen3.8-27b-heretic-abliterated-uncensored      sí        32768      ?      ?   
+lmstudio/local/qwen3.8-27b-obliterated                         sí        32768      ?      ?   
+lmstudio/local/qwen3.8-27b-uncensored                          sí        32768      ?      ?   
+
+5 de 731 modelos · 726 ocultos por el filtro
+'?' = el Broker no lo ha comprobado. Un caso que lo exija quedará como no aplicable.
+La matriz completa de capacidades se consulta por modelo al lanzar la tirada.
+[código de salida 0]
+
+$ model-drift comparar run-20260816-093023-c39f17 run-20260816-162855-3fe786 --suite suites/ejemplo --politica politica-ejemplo.yaml
+Error: la tirada run-20260816-093023-c39f17 midió varios modelos (ollama/local/laguna-s-2.1:q4_K_M, ollama/local/laguna-xs-2.1:q8_0, ollama/local/lfm2:24b, ollama/local/muse-glimmer:30b, ollama/local/muse-glimmer:latest, ollama/local/nemotron-3.5-lightning:30b, ollama/local/nemotron-3.5-lightning:latest, ollama/local/qwen3.6:35b, ollama/local/qwen3.8:27b): indica cuál comparar (--modelo-base / --modelo-candidato)
+[código de salida 1]
+
+$ model-drift comparar run-20260816-093023-c39f17 run-20260816-162855-3fe786 --modelo-base ollama/local/qwen3.8:27b --suite suites/ejemplo --politica politica-ejemplo.yaml --informe C:\Users\jfeli\AppData\Local\Temp\md-copia\informes\x.html
+Tiradas comparables: mismo instrumento de evaluación.
+Veredicto: Indeterminado — 8 de 8 casos indeterminados, por encima del 30% tolerado: la tirada no concluye
+Con 6 casos comparados no se alcanza potencia suficiente para detectar ninguna degradación con garantías: la ausencia de señal no es evidencia de ausencia.
+Casos 8 · comparados 6 · indeterminados 8 · no aplicables 2
+
+Informe HTML: C:\Users\jfeli\AppData\Local\Temp\md-copia\informes\x.html
+[código de salida 0]
+
+$ model-drift comparar run-20261019-145513-a2edbb run-20261019-133849-44962e
+Error: la tirada run-20261019-145513-a2edbb falló entera: ninguna invocación produjo salida, no midió el modelo
+[código de salida 1]
+
+$ model-drift ejecutar suites/ejemplo --modelo lmstudio/local/qwen/qwen3.8-27b
+Error: referencia de modelo inválida: 'lmstudio/local/qwen/qwen3.8-27b'. Formato: proveedor/despliegue/modelo (por ejemplo ollama/local/qwen3:8b)
+[código de salida 1]
+
+$ model-drift comparar run-noexiste run-20261019-133849-44962e
+no existe la tirada 'run-noexiste'
+[código de salida 1]
+

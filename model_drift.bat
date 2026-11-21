@@ -38,6 +38,7 @@ if "%~1"=="" (
   echo   model_drift.bat modelos
   echo   model_drift.bat ejecutar suites\ejemplo --modelo ollama/local/qwen3:6b --relaciones relaciones
   echo   model_drift.bat tiradas
+  echo   model_drift.bat interactivo   (menus de texto, accesible con lector de pantalla)
   echo   model_drift.bat comparar run-A run-B --suite suites\ejemplo --politica politica-ejemplo.yaml --informe informes\comparacion.html
   echo.
   echo Para la ventana de escritorio: arrancar_model_drift.bat

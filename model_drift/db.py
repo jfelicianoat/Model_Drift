@@ -260,6 +260,27 @@ class Database:
     def query_one(self, sql: str, params: tuple[Any, ...] = ()) -> sqlite3.Row | None:
         return self.connection.execute(sql, params).fetchone()
 
+    def mark_stale_runs(self, idle_seconds: float = 1200.0) -> int:
+        """Marca `interrupted` las tiradas `running` sin actividad reciente. Devuelve cuántas.
+
+        Una tirada se guarda a medida que avanza (auditoría 18-nov, H-03): si el proceso
+        murió, su fila se quedaba en `running` para siempre. Se mira la última invocación
+        (o la creación) y se deja margen de sobra sobre el plazo máximo de una tarea, para
+        no tocar una tirada que otro proceso tenga en marcha.
+        """
+        from datetime import UTC, datetime, timedelta
+
+        limite = (datetime.now(UTC) - timedelta(seconds=idle_seconds)).isoformat()
+        with self.connection:
+            cursor = self.connection.execute(
+                """UPDATE run SET status = 'interrupted'
+                   WHERE status = 'running'
+                     AND COALESCE((SELECT MAX(created_at) FROM invocation i WHERE i.run_id = run.run_id),
+                                  run.created_at) < ?""",
+                (limite,),
+            )
+        return cursor.rowcount
+
     def runs(self, limit: int = 50) -> list[sqlite3.Row]:
         return self.query("SELECT * FROM run ORDER BY created_at DESC LIMIT ?", (limit,))
 

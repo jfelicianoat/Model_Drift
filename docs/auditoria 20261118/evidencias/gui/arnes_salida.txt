@@ -1,0 +1,8 @@
+PASA  G01 primera ejecución sin datos -> estado='0 tiradas guardadas · C:\Users\jfeli\AppData\Local\Temp\md-gui-aud-6fna8u_3\state\md.sqlite'
+PASA  G02 consultar catálogo -> 3 modelos; estado='3 de 3 modelos'
+  [excepción en callback] ValueError: referencia de modelo inválida: 'lmstudio/local/qwen/qwen3.8-27b'. Formato: proveedor/despliegue/modelo (por ejemplo ollama/local/qwen3:8b)
+FALLA G03 lanzar con un modelo del catálogo cuyo nombre lleva «/» -> diálogos=[]; excepciones mudas=["ValueError: referencia de modelo inválida: 'lmstudio/local/qwen/qwen3.8-27b'. Formato: proveedor/despliegue/modelo (por ejemplo ollama/local/qwen3:8b)"]; peticiones=0
+PASA  G04 tirada base con la suite de ejemplo -> ('run-20261118-204923-cf0152', 'completed') en 0.8s
+FALLA G06 comparar base vs candidata que dejó de responder un caso -> veredicto='Indeterminado'; filas distractor-01=[('distractor-01', 'cost_usd', 'fallo nuevo de ejecución', 'mejora', 'metrica_definida', '3.3e-05', '0', '0.0480', ''), ('distractor-01', 'latency_ms', '
+PASA  G07 el informe HTML se genera y existe -> C:\Users\jfeli\AppData\Local\Temp\md-gui-aud-6fna8u_3\informes\run-20261118-204923-cf0152__vs__run-20261118-204924-ba4b41__ollama_local_viejo_1b__ollama_local_nuevo_1b.html
+FALLA G08 lanzar con el Broker caído -> el clic retuvo el hilo de Tk 21.1s; mayor hueco entre eventos=0.0s; diálogo=[]

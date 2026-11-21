@@ -13,12 +13,31 @@ from model_drift.cli import fecha_local
 from model_drift.db import Database
 from model_drift.gui.base import VentanaBase
 
+#: Estados de la tirada en palabras de quien la usa.
+ESTADOS = {
+    "completed": "completada",
+    "aborted": "cancelada",
+    "failed": "fallida",
+    "interrupted": "interrumpida",
+    "running": "en curso",
+}
+ROTULOS_REPRODUCIBILIDAD = {
+    "seed_fijada": "Semilla fijada",
+    "determinismo_solicitado": "Determinismo pedido (semilla + temperatura 0)",
+    "determinismo_observado": "Repeticiones idénticas entre sí",
+    "reproducibilidad_exacta": "Reproducibilidad exacta",
+}
+VALORES = {"True": "sí", "False": "no", "si": "sí", "no_evaluado": "no evaluado",
+           "no_demostrada": "no demostrada", "no_disponible": "no disponible"}
+
 
 class TiradasMixin(VentanaBase):
     """Refresco del listado y pintado del detalle seleccionado."""
 
     def refrescar_tiradas(self) -> None:
         with Database(self.config_app.database) as db:
+            # Una tirada cuyo proceso murió se quedaba «running» para siempre.
+            db.mark_stale_runs()
             filas = db.runs(limit=200)
             medidos: dict[str, list[str]] = {}
             for par in db.query("SELECT DISTINCT run_id, model_key FROM case_result ORDER BY model_key"):
@@ -40,15 +59,16 @@ class TiradasMixin(VentanaBase):
                 iid=fila["run_id"],
                 values=(
                     fila["run_id"],
+                    ESTADOS.get(fila["status"], fila["status"]),
                     fecha_local(fila["created_at"]),
-                    fila["suite_id"],
                     modelos,
                     fila["label"] or "—",
-                    fila["status"],
+                    fila["suite_id"],
                     faltan,
                 ),
             )
-            if fila["status"] == "failed":
+            if fila["status"] in {"failed", "running"}:
+                # Ni una tirada que no midió nada ni una que sigue en marcha se comparan.
                 continue
             for clave in medidos.get(fila["run_id"], []):
                 etiqueta = f"{fila['run_id']} · {clave}" + (f" · {fila['label']}" if fila["label"] else "")
@@ -104,7 +124,7 @@ class TiradasMixin(VentanaBase):
         lineas.append("")
         lineas.append("Reproducibilidad:")
         for clave, valor in (manifiesto.get("reproducibility") or {}).items():
-            lineas.append(f"  {clave}: {valor}")
+            lineas.append(f"  {ROTULOS_REPRODUCIBILIDAD.get(clave, clave)}: {VALORES.get(str(valor), valor)}")
         lineas.append("")
         lineas.append("Modelos y huella de ejecución:")
         for modelo in manifiesto.get("models", []):

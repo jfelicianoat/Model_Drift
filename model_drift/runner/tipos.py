@@ -17,7 +17,8 @@ from model_drift.manifest import RunManifest
 class RunConfig:
     """Configuración de una tirada."""
 
-    repetitions: int = 3
+    #: Con menos de 5 el contraste exacto no puede concluir nada (ver model_drift.yaml).
+    repetitions: int = 5
     temperature: float | None = 0.0
     top_p: float | None = None
     seed: int | None = 1234
@@ -27,6 +28,9 @@ class RunConfig:
     #: Ejecutar código generado por un modelo es decisión del operador.
     allow_code_execution: bool = False
     timeout_seconds: int | None = None
+    #: Si el Broker deja de admitir `exclude_from_model_learning` a mitad de tirada, se para
+    #: salvo que el operador haya aceptado contaminar sus estadísticas.
+    accept_learning_contamination: bool = False
 
     def __post_init__(self) -> None:
         # Con 0 o menos el bucle de repeticiones no itera y se guardaría una
@@ -88,16 +92,28 @@ class RunOutput:
     errors: dict[str, int] = field(default_factory=dict)
     #: Lo que AI OS Core no llegó a apuntar (recibos, certificaciones). No invalida la tirada.
     core_notices: list[str] = field(default_factory=list)
+    #: La tirada se cortó por un error no previsto; lo medido hasta entonces está guardado.
+    interrupted: bool = False
 
     @property
     def status(self) -> str:
-        """`failed` si nada produjo salida: una tirada así no midió el modelo."""
+        """`failed` si nada produjo salida: una tirada así no midió el modelo.
+
+        Incluye la tirada sin ninguna invocación (ningún caso aplicable): antes quedaba
+        `completed` y se ofrecía para comparar sin haber medido nada.
+        """
+        if self.interrupted:
+            return "interrupted"
         if self.invocations and self.failed_invocations >= self.invocations:
             return "failed"
-        return "aborted" if self.aborted_reason else "completed"
+        if self.aborted_reason:
+            return "aborted"
+        return "failed" if self.invocations == 0 else "completed"
 
     def failure_summary(self) -> str | None:
         """«10/10 invocaciones fallaron (AUTH: …×10)», o `None` si no falló ninguna."""
+        if self.invocations == 0 and not self.aborted_reason:
+            return "no se hizo ninguna invocación: ningún caso de la suite es aplicable a los modelos elegidos"
         if not self.failed_invocations:
             return None
         ordenados = sorted(self.errors.items(), key=lambda kv: -kv[1])

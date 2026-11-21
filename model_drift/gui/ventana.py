@@ -42,7 +42,9 @@ class ModelDriftGUI(EjecucionMixin, ComparacionMixin, CalibrationMixin):
         # que se reprograma solo y sobrevive al `destroy` acaba disparándose
         # contra un intérprete Tcl ya muerto.
         self._id_bombeo: str | None = self.after(120, self._bombear_cola)
+        self._cerrando = False
         self.protocol("WM_DELETE_WINDOW", self._al_cerrar)
+        self._atajos()
         self._aplicar_filtros()  # pinta el aviso de «sin catálogo» dentro de la tabla
         self.refrescar_tiradas()
 
@@ -50,6 +52,15 @@ class ModelDriftGUI(EjecucionMixin, ComparacionMixin, CalibrationMixin):
 
     def _construir(self) -> None:
         self._estilos()
+
+        # La barra se empaqueta ANTES que el Notebook: Tk recorta lo último que se
+        # empaqueta, y a tamaño mínimo desaparecían el estado y el progreso (H-25).
+        barra = ttk.Frame(self)
+        barra.pack(fill="x", side="bottom")
+        self.estado = StringVar(value=self._estado_inicial())
+        ttk.Label(barra, textvariable=self.estado, anchor="w").pack(side="left", padx=8, pady=4)
+        self.progreso = ttk.Progressbar(barra, mode="determinate", length=220)
+        self.progreso.pack(side="right", padx=8, pady=4)
 
         self.pestanas = ttk.Notebook(self)
         self.pestanas.pack(fill="both", expand=True, padx=6, pady=6)
@@ -59,12 +70,40 @@ class ModelDriftGUI(EjecucionMixin, ComparacionMixin, CalibrationMixin):
         self.pestanas.add(pestanas.construir_comparar(self), text="  Comparar  ")
         self.pestanas.add(pestanas.construir_calibration(self), text="  Probar System 1  ")
 
-        barra = ttk.Frame(self)
-        barra.pack(fill="x", side="bottom")
-        self.estado = StringVar(value=f"Base de datos: {Path(self.config_app.database).resolve()}")
-        ttk.Label(barra, textvariable=self.estado, anchor="w").pack(side="left", padx=8, pady=4)
-        self.progreso = ttk.Progressbar(barra, mode="determinate", length=220)
-        self.progreso.pack(side="right", padx=8, pady=4)
+    def _estado_inicial(self) -> str:
+        core = self.config_app.core_settings()
+        director = f"AI OS Core activo ({core[0]})" if core else "sin AI OS Core"
+        return f"Base de datos: {Path(self.config_app.database).resolve()} · {director}"
+
+    def _atajos(self) -> None:
+        """Teclado: Ctrl+Intro lanza o compara según la pestaña, Esc cancela, F5 refresca."""
+        def segun_pestana(_: object) -> None:
+            indice = self.pestanas.index(self.pestanas.select())
+            if indice == 1:
+                self.lanzar_tirada()
+            elif indice == 3:
+                self.comparar()
+
+        def refrescar(_: object) -> None:
+            indice = self.pestanas.index(self.pestanas.select())
+            if indice == 0:
+                self.refrescar_catalogo()
+            else:
+                self.refrescar_tiradas()
+
+        self.bind("<Control-Return>", segun_pestana)
+        self.bind("<Escape>", lambda _: self.cancelar_tirada() if self._trabajando() else None)
+        self.bind("<F5>", refrescar)
+
+    def _trabajando(self) -> bool:
+        return self.hilo is not None and self.hilo.is_alive()
+
+    def _actualizar_botones(self) -> None:
+        """Lanzar y Cancelar siguen al trabajo en curso, en todas las pestañas a la vez."""
+        ocupado = self._trabajando()
+        self.boton_lanzar.configure(state="disabled" if ocupado else "normal")
+        for boton in (self.boton_cancelar, self.cal_boton_cancelar):
+            boton.configure(state="normal" if ocupado else "disabled")
 
     def _estilos(self) -> None:
         estilo = ttk.Style(self)
@@ -85,6 +124,7 @@ class ModelDriftGUI(EjecucionMixin, ComparacionMixin, CalibrationMixin):
                 self._atender(mensaje)
         except queue.Empty:
             pass
+        self._actualizar_botones()
         self._id_bombeo = self.after(120, self._bombear_cola)
 
     def _atender(self, mensaje: Mensaje) -> None:
@@ -98,6 +138,8 @@ class ModelDriftGUI(EjecucionMixin, ComparacionMixin, CalibrationMixin):
             self.log(str(mensaje.dato))
         elif mensaje.tipo == "log_cal":
             self._avance_calibracion(str(mensaje.dato))
+        elif mensaje.tipo == "sondeo":
+            self._continuar_lanzamiento(mensaje.dato)
         elif mensaje.tipo == "tirada_terminada":
             self._tirada_terminada(mensaje.dato)
         elif mensaje.tipo == "comparacion":
@@ -110,8 +152,9 @@ class ModelDriftGUI(EjecucionMixin, ComparacionMixin, CalibrationMixin):
     def _atender_error(self, dato: tuple[str, str]) -> None:
         texto, traza = dato
         self.progreso["value"] = 0
-        self.boton_lanzar.configure(state="normal")
-        self.boton_cancelar.configure(state="disabled")
+        self.var_progreso.set("Sin tirada en curso.")
+        # Si era una tirada, lo medido hasta el error ya está guardado como «interrumpida».
+        self.refrescar_tiradas()
         self.log(f"ERROR: {texto}")
         self.log(traza.strip().splitlines()[-1] if traza else "")
         # Sin esto la barra se quedaba en «Comparando…» para siempre.
@@ -121,16 +164,30 @@ class ModelDriftGUI(EjecucionMixin, ComparacionMixin, CalibrationMixin):
     # ------------------------------------------------------------------ cierre
 
     def _al_cerrar(self) -> None:
-        if self.hilo is not None and self.hilo.is_alive():
+        if self._trabajando():
+            if self._cerrando:
+                return
             if not messagebox.askyesno(
                 "Hay trabajo en curso",
-                "Hay una operación ejecutándose. Si cierras ahora se perderá lo que no se haya "
-                "guardado todavía.\n\n¿Cerrar de todas formas?",
+                "Hay una operación ejecutándose. Lo medido hasta ahora ya está guardado.\n\n"
+                "Si cierras, se cancela y la ventana se cierra en cuanto el Broker suelte la "
+                "invocación en curso (como mucho, unos segundos).\n\n¿Cancelar y cerrar?",
                 parent=self,
             ):
                 return
+            self._cerrando = True
             self.cancelar.set()
+            self.estado.set("Cerrando: guardando la tirada cancelada…")
+            self._esperar_y_cerrar(limite=60)
+            return
         self.cerrar()
+
+    def _esperar_y_cerrar(self, limite: int) -> None:
+        """Cierra cuando el hilo termina (o tras `limite` medios segundos: lo medido ya está en disco)."""
+        if not self._trabajando() or limite <= 0:
+            self.cerrar()
+            return
+        self.after(500, lambda: self._esperar_y_cerrar(limite - 1))
 
     def cerrar(self) -> None:
         """Cierra la ventana sin dejar temporizadores colgando."""

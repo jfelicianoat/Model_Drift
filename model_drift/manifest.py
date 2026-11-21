@@ -181,6 +181,8 @@ class RunManifest(BaseModel):
 
     repetitions: int = 1
     requested_params: dict[str, Any] = Field(default_factory=dict)
+    #: Tope de coste de la tirada, para que reanudarla lo respete (revisión 19-nov, R-3).
+    budget_usd: float | None = None
     reproducibility: ReproducibilityFlags = Field(default_factory=ReproducibilityFlags)
 
     #: Qué prometía el Broker EN MARCHA cuando se ejecutó la tirada, no lo que
@@ -289,6 +291,16 @@ def compare_manifests(
             ComparabilityIssue(
                 kind="suite",
                 detail=f"la suite cambió ({baseline.suite_hash[:12]} -> {candidate.suite_hash[:12]})",
+            )
+        )
+
+    if baseline.requested_params != candidate.requested_params:
+        # Temperatura, semilla, top_p o tope de tokens distintos: la diferencia observada
+        # podría ser de la configuración y no del modelo (README §4; auditoría 18-nov, H-09).
+        issues.append(
+            ComparabilityIssue(
+                kind="parametros",
+                detail=f"parámetros pedidos distintos ({baseline.requested_params} -> {candidate.requested_params})",
             )
         )
 

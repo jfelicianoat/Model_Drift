@@ -51,6 +51,7 @@ class ManifiestoMixin(InvocacionMixin):
             suite_hash=self.suite.hash(),
             suite_path=str(self.suite.root) if self.suite.root else None,
             repetitions=self.config.repetitions,
+            budget_usd=self.config.budget_usd,
             requested_params={k: v for k, v in self.config.params().items() if v is not None},
             instruments=self._instruments(),
         )

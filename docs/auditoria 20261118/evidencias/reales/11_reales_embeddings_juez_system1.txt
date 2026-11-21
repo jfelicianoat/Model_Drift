@@ -1,0 +1,19 @@
+== X01 · Embeddings reales con ollama/local/bge-m3:latest
+  vectores=3 dimensiones={1024} fallos=0 identidad=ollama/local/bge-m3:latest
+  similitud paráfrasis=0.936 · similitud texto ajeno=0.433 · ordena bien=True
+  tirada run-20261118-212706-185e5c: status=completed invocaciones=5 fallidas=0
+  pass_rate sem-01=1.0 (repeticiones=5); instrumentos del manifiesto=['model_drift', 'suite', 'embedder']; exclusión viva=True
+== X02 · Juez LLM real con ollama/local/gemma4:12b
+  cap-01: AB=A_mejor BA=A_mejor final=A_mejor consistente=True gana_candidata=False
+  iva-01: AB=A_mejor BA=A_mejor final=A_mejor consistente=True gana_candidata=False
+  eq-01: AB=empate BA=empate final=empate consistente=True gana_candidata=None
+  sesgo de posición medido=0.00 · calibrado=False (sin etiquetas humanas no puede estarlo)
+== X03 · Revisión semántica System 1 (sombra) en una comparación real
+  tiradas run-20261118-212810-5bd3a3 (completed, 5 inv.) y run-20261118-212830-2286c4 (completed, 5 inv.)
+  veredicto sin System 1=pass · con System 1 en sombra=pass · igual=True
+  System 1: caso=cap-01 fuente=deterministic clasificación=equivalent prioridad=normal motivo=IDENTICAL_OUTPUT
+  métricas de la revisión={'pairs_evaluated': 1, 'deterministic_pairs': 1, 'system1_pairs': 0, 'regression_candidates': 0, 'deep_analysis_required': 0, 'deep_analysis_executed': 0, 'deep_analysis_skipped': 0, 'shadow_disagreements': 0, 'fallbacks': 0, 'latency_ms': 0.0, 'providers': {}, 'false_positives': None, 'false_negatives': None}
+  evidencias por caso/métrica con juez configurado=[('cap-01', 'cost_usd', None), ('cap-01', 'latency_ms', None), ('cap-01', 'output_match', None), ('cap-01', 'output_tokens', 'metrica_definida')]
+== X04 · Calibración System 1 real (probar-system1) con el plan de demostración
+  probar-system1 código de salida=0; informes en D:\Desarrollo\Proyectos TFM\Model_Drift\docs\auditoria 20261118\evidencias\reales\system1
+== duración total 204 s

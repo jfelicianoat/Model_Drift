@@ -42,6 +42,11 @@ METRIC_TOKENS = "output_tokens"
 #: queda en `sin_direccion`.
 METRIC_OUTPUT_MATCH = "output_match"
 
+#: Proporción de repeticiones que produjeron salida evaluable. Se mide SIEMPRE y es
+#: la que hace visible un modelo que deja de responder: antes sus fallos se perdían
+#: (no entraban en el acierto) y su latencia de error parecía una mejora.
+METRIC_EXECUTION = "execution_success_rate"
+
 #: Prefijo de las métricas que produce una relación metamórfica.
 METRIC_METAMORPHIC_PREFIX = "mr:"
 
@@ -97,7 +102,7 @@ def is_binary_metric(metric: str) -> bool:
     para las continuas. Aplicar el primero a una latencia produce cuentas sin
     sentido, así que la distinción no es cosmética.
     """
-    return metric in {METRIC_PASS, METRIC_OUTPUT_MATCH, "deterministic_pass"} or metric.startswith(
+    return metric in {METRIC_PASS, METRIC_OUTPUT_MATCH, METRIC_EXECUTION, "deterministic_pass"} or metric.startswith(
         METRIC_METAMORPHIC_PREFIX
     )
 

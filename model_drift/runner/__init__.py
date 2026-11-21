@@ -26,6 +26,7 @@ from __future__ import annotations
 
 from model_drift.domain import (
     METRIC_COST,
+    METRIC_EXECUTION,
     METRIC_LATENCY,
     METRIC_OUTPUT_MATCH,
     METRIC_PASS,
@@ -38,6 +39,7 @@ from model_drift.runner.tipos import BudgetExceeded, RunConfig, RunOutput, RunPr
 #: motor de comparación sepa cuáles son binarias sin depender del runner.
 __all__ = [
     "METRIC_COST",
+    "METRIC_EXECUTION",
     "METRIC_LATENCY",
     "METRIC_OUTPUT_MATCH",
     "METRIC_PASS",

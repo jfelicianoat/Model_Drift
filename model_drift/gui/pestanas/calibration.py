@@ -32,8 +32,12 @@ def construir(app: ModelDriftGUI) -> ttk.Frame:
     actions = ttk.Frame(frame)
     actions.pack(fill="x", padx=8, pady=4)
     ttk.Button(actions, text="Probar y generar informe", command=app.probar_system1).pack(side="left")
-    ttk.Button(actions, text="Cancelar", command=app.cancelar.set).pack(side="left", padx=6)
+    app.cal_boton_cancelar = ttk.Button(actions, text="Cancelar", command=app.cancelar.set, state="disabled")
+    app.cal_boton_cancelar.pack(side="left", padx=6)
     ttk.Button(actions, text="Abrir informe", command=app.abrir_informe_calibracion).pack(side="left", padx=6)
+    ttk.Button(
+        actions, text="Revalidar planes cuya huella cambió", command=app.revalidar_system1
+    ).pack(side="left", padx=18)
     ttk.Label(
         frame,
         text="El maestro debe pasar la comprobación humana. Una muestra pequeña puede ser indeterminada.",

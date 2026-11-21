@@ -1,0 +1,25 @@
+T05 veredicto pass Sin cambios relevantes según la política aplicada.
+   cost_usd cambio_significativo mejora 1.2e-05 0.0 ['ningún caso discordante: no hay información de cambio en esta métrica']
+   latency_ms cambio_significativo mejora 42.0 0.23250002413988113 []
+   output_tokens cambio_significativo mejora 3.0 0.0 []
+   pass_rate fallo_nuevo cambio_neutro 1.0 1.0 ['dejó de producir salida evaluable']
+  cand pass_rate json-0 reps 1 failed 4 score 1.0
+T05b (3/6 casos fallan 5/5) veredicto indeterminado | 3 de 6 casos indeterminados, por encima del 30% tolerado: la tirada no concluye | status cand completed
+   cost_usd fallo_nuevo mejora ['dejó de producir salida evaluable']
+   latency_ms fallo_nuevo mejora ['dejó de producir salida evaluable']
+   output_tokens fallo_nuevo mejora ['dejó de producir salida evaluable']
+   pass_rate indeterminado sin_direccion ['el caso no está presente en las dos tiradas']
+Tiradas comparables: mismo instrumento de evaluación.
+Veredicto: Bloqueado — Bloqueado por: pass_rate.
+Con 6 casos comparados no se alcanza potencia suficiente para detectar ninguna degradación con garantías: la ausencia de señal no es evidencia de ausencia.
+Casos 6 · comparados 6 · indeterminados 0 · no aplicables 0
+
+Cambios detectados SIN dirección evaluable (hace falta oráculo, relación o juez calibrado):
+  - json-0 [pass_rate]
+  - json-1 [pass_rate]
+  - json-2 [pass_rate]
+  - json-3 [pass_rate]
+  - json-4 [pass_rate]
+  - json-5 [pass_rate]
+T08 sin --suite -> 3
+T14 veredicto indeterminado | 5 de 6 casos indeterminados, por encima del 30% tolerado: la tirada no concluye | indet 5 / 6 | notas []

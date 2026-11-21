@@ -1,0 +1,632 @@
+<style>
+  :root { color-scheme: light dark; }
+  body { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; line-height: 1.5;
+         margin: 0 auto; max-width: 1100px; padding: 2rem 1.25rem; }
+  h1 { margin-bottom: .25rem; }
+  .sub { color: #6b7280; margin-top: 0; }
+  .aviso { border-left: 4px solid #b45309; background: #fffbeb; color: #78350f;
+           padding: .9rem 1rem; border-radius: .35rem; margin: 1rem 0; }
+  .grave { border-left-color: #b91c1c; background: #fef2f2; color: #7f1d1d; }
+  .ok { border-left-color: #15803d; background: #f0fdf4; color: #14532d; }
+  .veredicto { display: inline-block; padding: .3rem .75rem; border-radius: .3rem;
+               font-weight: 600; }
+  .v-pass { background: #dcfce7; color: #14532d; }
+  .v-warning { background: #fef3c7; color: #78350f; }
+  .v-blocked { background: #fee2e2; color: #7f1d1d; }
+  .v-trade_off_detected { background: #e0e7ff; color: #312e81; }
+  .v-indeterminado { background: #e5e7eb; color: #374151; }
+  table { border-collapse: collapse; width: 100%; margin: 1rem 0; font-size: .92rem; }
+  th, td { border-bottom: 1px solid #d1d5db; padding: .5rem .6rem; text-align: left;
+           vertical-align: top; }
+  th { background: #f3f4f6; }
+  .tabla-scroll { overflow-x: auto; }
+  code { background: #f3f4f6; padding: .1rem .3rem; border-radius: .2rem; }
+  .etiqueta { background: #e5e7eb; border-radius: .25rem; padding: .05rem .4rem;
+              font-size: .8rem; margin-right: .25rem; }
+  .nota { color: #6b7280; font-size: .85rem; }
+  details { margin: .5rem 0; }
+  @media (prefers-color-scheme: dark) {
+    body { background: #0b0f19; color: #e5e7eb; }
+    th { background: #1f2937; } th, td { border-color: #374151; }
+    code, .etiqueta { background: #1f2937; }
+    .aviso { background: #2b2007; color: #fde68a; }
+    .grave { background: #300f0f; color: #fecaca; }
+    .ok { background: #052e16; color: #bbf7d0; }
+  }
+</style>
+
+<!-- Informe generado por Model_Drift. Autocontenido, sin recursos externos. -->
+
+<h1>Tratamientos externos · R3 frente a R4</h1>
+<p class="sub">exp-r3-coordinator · R3 → exp-r4-coordinator · R4 · generado el 2026-11-18 21:22 (UTC+0000)</p>
+
+<!-- 1. COMPARABILIDAD. Va primero a propósito. -->
+<div class="aviso ok">Mismo instrumento de evaluación en las dos tiradas.</div>
+
+<!-- 2. VEREDICTO segun la politica declarada -->
+<h2>Veredicto</h2>
+<p><span class="veredicto v-pass">Sin cambios relevantes</span></p>
+<p>Sin cambios relevantes según la política aplicada.</p>
+
+<!-- 3. POTENCIA y GARANTIAS -->
+<h2>Qué garantías tuvo esta medición</h2>
+<p>Con 5 casos comparados no se alcanza potencia suficiente para detectar ninguna degradación con garantías: la ausencia de señal no es evidencia de ausencia.</p>
+<ul>
+<li>Semilla fijada: no.</li><li>Determinismo solicitado: no.</li><li>Determinismo observado: no evaluado.</li><li>Reproducibilidad exacta: NO demostrada. No se ha reproducido ninguna tirada anterior.</li></ul>
+<div class="aviso">
+  <strong>Garantías no disponibles:</strong>
+  <ul><li>Tratamiento importado: Model Drift no ejecutó ni observó el proceso que produjo el artefacto.</li><li>Benchmark determinista sin repeticiones estocásticas; la validez externa depende de la suite.</li></ul>
+</div>
+<p class="nota">
+  Casos: 5 · comparados: 5 ·
+  indeterminados: 0 · no aplicables: 0 ·
+  inestables: 0
+</p>
+
+<!-- 4. METRICAS -->
+<h2>Métricas</h2>
+<div class="tabla-scroll">
+<table>
+  <tr><th>Métrica</th><th>Severidad</th><th>Base</th><th>Candidata</th><th>Efecto</th>
+      <th>Relevancia</th><th>Fuera de tolerancia</th></tr>
+  <tr>
+    <td><code>hit_rate</code></td>
+    <td>informative</td>
+    <td>1</td>
+    <td>1</td>
+    <td>+0</td>
+    <td>relevante, sin potencia para concluir</td>
+    <td>no</td>
+  </tr>
+  <tr>
+    <td><code>ndcg_at_k</code></td>
+    <td>informative</td>
+    <td>0.8363</td>
+    <td>0.9359</td>
+    <td>+0.09964</td>
+    <td>detectado y relevante</td>
+    <td>no</td>
+  </tr>
+  <tr>
+    <td><code>precision_at_k</code></td>
+    <td>informative</td>
+    <td>0.28</td>
+    <td>0.36</td>
+    <td>+0.08</td>
+    <td>detectado y relevante</td>
+    <td>no</td>
+  </tr>
+  <tr>
+    <td><code>recall_at_k</code></td>
+    <td>informative</td>
+    <td>0.8667</td>
+    <td>1</td>
+    <td>+0.1333</td>
+    <td>detectado y relevante</td>
+    <td>no</td>
+  </tr>
+  <tr>
+    <td><code>reciprocal_rank</code></td>
+    <td>informative</td>
+    <td>0.9</td>
+    <td>0.9</td>
+    <td>+0</td>
+    <td>relevante, sin potencia para concluir</td>
+    <td>no</td>
+  </tr>
+  <tr>
+    <td><code>redundancy</code></td>
+    <td>informative</td>
+    <td>0</td>
+    <td>0</td>
+    <td>+0</td>
+    <td>relevante, sin potencia para concluir</td>
+    <td>no</td>
+  </tr>
+  <tr>
+    <td><code>source_coverage</code></td>
+    <td>informative</td>
+    <td>0.8667</td>
+    <td>1</td>
+    <td>+0.1333</td>
+    <td>detectado y relevante</td>
+    <td>no</td>
+  </tr>
+</table>
+</div>
+
+<!-- 5. CASOS -->
+<h2>Casos</h2>
+<div class="tabla-scroll">
+<table>
+  <tr><th>Caso</th><th>Métrica</th><th>Cambio</th><th>Dirección</th><th>Evidencia</th>
+      <th>Base</th><th>Cand.</th><th>p corregido</th><th>Qué cambió</th></tr>
+  <tr>
+    <td><code>atlas-current-budget</code></td>
+    <td>hit_rate</td>
+    <td>sin cambio observable</td>
+    <td>cambio sin dirección evaluable</td>
+    <td>—</td>
+    <td>1</td>
+    <td>1</td>
+    <td>1.0000</td>
+    <td><span class="etiqueta">contenido</span></td>
+  </tr>
+  <tr><td colspan="9" class="nota">ningún caso discordante: no hay información de cambio en esta métrica</td></tr>
+  <tr>
+    <td><code>atlas-current-budget</code></td>
+    <td>ndcg_at_k</td>
+    <td>cambio significativo</td>
+    <td>mejora</td>
+    <td>metrica_definida</td>
+    <td>0.478</td>
+    <td>0.712</td>
+    <td>0.0000</td>
+    <td><span class="etiqueta">contenido</span></td>
+  </tr>
+  <tr><td colspan="9" class="nota">ningún caso discordante: no hay información de cambio en esta métrica</td></tr>
+  <tr>
+    <td><code>atlas-current-budget</code></td>
+    <td>precision_at_k</td>
+    <td>cambio significativo</td>
+    <td>mejora</td>
+    <td>metrica_definida</td>
+    <td>0.4</td>
+    <td>0.6</td>
+    <td>0.0000</td>
+    <td><span class="etiqueta">contenido</span></td>
+  </tr>
+  <tr><td colspan="9" class="nota">ningún caso discordante: no hay información de cambio en esta métrica</td></tr>
+  <tr>
+    <td><code>atlas-current-budget</code></td>
+    <td>recall_at_k</td>
+    <td>cambio significativo</td>
+    <td>mejora</td>
+    <td>metrica_definida</td>
+    <td>0.667</td>
+    <td>1</td>
+    <td>0.0000</td>
+    <td><span class="etiqueta">contenido</span></td>
+  </tr>
+  <tr>
+    <td><code>atlas-current-budget</code></td>
+    <td>reciprocal_rank</td>
+    <td>sin cambio observable</td>
+    <td>cambio sin dirección evaluable</td>
+    <td>—</td>
+    <td>0.5</td>
+    <td>0.5</td>
+    <td>1.0000</td>
+    <td><span class="etiqueta">contenido</span></td>
+  </tr>
+  <tr><td colspan="9" class="nota">ningún caso discordante: no hay información de cambio en esta métrica</td></tr>
+  <tr>
+    <td><code>atlas-current-budget</code></td>
+    <td>redundancy</td>
+    <td>sin cambio observable</td>
+    <td>cambio sin dirección evaluable</td>
+    <td>—</td>
+    <td>0</td>
+    <td>0</td>
+    <td>1.0000</td>
+    <td><span class="etiqueta">contenido</span></td>
+  </tr>
+  <tr><td colspan="9" class="nota">ningún caso discordante: no hay información de cambio en esta métrica</td></tr>
+  <tr>
+    <td><code>atlas-current-budget</code></td>
+    <td>source_coverage</td>
+    <td>cambio significativo</td>
+    <td>mejora</td>
+    <td>metrica_definida</td>
+    <td>0.667</td>
+    <td>1</td>
+    <td>0.0000</td>
+    <td><span class="etiqueta">contenido</span></td>
+  </tr>
+  <tr>
+    <td><code>atlas-decision-evolution</code></td>
+    <td>hit_rate</td>
+    <td>sin cambio observable</td>
+    <td>cambio sin dirección evaluable</td>
+    <td>—</td>
+    <td>1</td>
+    <td>1</td>
+    <td>1.0000</td>
+    <td><span class="etiqueta">contenido</span></td>
+  </tr>
+  <tr><td colspan="9" class="nota">ningún caso discordante: no hay información de cambio en esta métrica</td></tr>
+  <tr>
+    <td><code>atlas-decision-evolution</code></td>
+    <td>ndcg_at_k</td>
+    <td>cambio significativo</td>
+    <td>mejora</td>
+    <td>metrica_definida</td>
+    <td>0.704</td>
+    <td>0.967</td>
+    <td>0.0000</td>
+    <td><span class="etiqueta">contenido</span></td>
+  </tr>
+  <tr><td colspan="9" class="nota">ningún caso discordante: no hay información de cambio en esta métrica</td></tr>
+  <tr>
+    <td><code>atlas-decision-evolution</code></td>
+    <td>precision_at_k</td>
+    <td>cambio significativo</td>
+    <td>mejora</td>
+    <td>metrica_definida</td>
+    <td>0.4</td>
+    <td>0.6</td>
+    <td>0.0000</td>
+    <td><span class="etiqueta">contenido</span></td>
+  </tr>
+  <tr><td colspan="9" class="nota">ningún caso discordante: no hay información de cambio en esta métrica</td></tr>
+  <tr>
+    <td><code>atlas-decision-evolution</code></td>
+    <td>recall_at_k</td>
+    <td>cambio significativo</td>
+    <td>mejora</td>
+    <td>metrica_definida</td>
+    <td>0.667</td>
+    <td>1</td>
+    <td>0.0000</td>
+    <td><span class="etiqueta">contenido</span></td>
+  </tr>
+  <tr>
+    <td><code>atlas-decision-evolution</code></td>
+    <td>reciprocal_rank</td>
+    <td>sin cambio observable</td>
+    <td>cambio sin dirección evaluable</td>
+    <td>—</td>
+    <td>1</td>
+    <td>1</td>
+    <td>1.0000</td>
+    <td><span class="etiqueta">contenido</span></td>
+  </tr>
+  <tr><td colspan="9" class="nota">ningún caso discordante: no hay información de cambio en esta métrica</td></tr>
+  <tr>
+    <td><code>atlas-decision-evolution</code></td>
+    <td>redundancy</td>
+    <td>sin cambio observable</td>
+    <td>cambio sin dirección evaluable</td>
+    <td>—</td>
+    <td>0</td>
+    <td>0</td>
+    <td>1.0000</td>
+    <td><span class="etiqueta">contenido</span></td>
+  </tr>
+  <tr><td colspan="9" class="nota">ningún caso discordante: no hay información de cambio en esta métrica</td></tr>
+  <tr>
+    <td><code>atlas-decision-evolution</code></td>
+    <td>source_coverage</td>
+    <td>cambio significativo</td>
+    <td>mejora</td>
+    <td>metrica_definida</td>
+    <td>0.667</td>
+    <td>1</td>
+    <td>0.0000</td>
+    <td><span class="etiqueta">contenido</span></td>
+  </tr>
+  <tr>
+    <td><code>atlas-owner</code></td>
+    <td>hit_rate</td>
+    <td>sin cambio observable</td>
+    <td>cambio sin dirección evaluable</td>
+    <td>—</td>
+    <td>1</td>
+    <td>1</td>
+    <td>1.0000</td>
+    <td><span class="etiqueta">contenido</span></td>
+  </tr>
+  <tr><td colspan="9" class="nota">ningún caso discordante: no hay información de cambio en esta métrica</td></tr>
+  <tr>
+    <td><code>atlas-owner</code></td>
+    <td>ndcg_at_k</td>
+    <td>sin cambio observable</td>
+    <td>cambio sin dirección evaluable</td>
+    <td>—</td>
+    <td>1</td>
+    <td>1</td>
+    <td>1.0000</td>
+    <td><span class="etiqueta">contenido</span></td>
+  </tr>
+  <tr><td colspan="9" class="nota">ningún caso discordante: no hay información de cambio en esta métrica</td></tr>
+  <tr>
+    <td><code>atlas-owner</code></td>
+    <td>precision_at_k</td>
+    <td>sin cambio observable</td>
+    <td>cambio sin dirección evaluable</td>
+    <td>—</td>
+    <td>0.2</td>
+    <td>0.2</td>
+    <td>1.0000</td>
+    <td><span class="etiqueta">contenido</span></td>
+  </tr>
+  <tr><td colspan="9" class="nota">ningún caso discordante: no hay información de cambio en esta métrica</td></tr>
+  <tr>
+    <td><code>atlas-owner</code></td>
+    <td>recall_at_k</td>
+    <td>sin cambio observable</td>
+    <td>cambio sin dirección evaluable</td>
+    <td>—</td>
+    <td>1</td>
+    <td>1</td>
+    <td>1.0000</td>
+    <td><span class="etiqueta">contenido</span></td>
+  </tr>
+  <tr>
+    <td><code>atlas-owner</code></td>
+    <td>reciprocal_rank</td>
+    <td>sin cambio observable</td>
+    <td>cambio sin dirección evaluable</td>
+    <td>—</td>
+    <td>1</td>
+    <td>1</td>
+    <td>1.0000</td>
+    <td><span class="etiqueta">contenido</span></td>
+  </tr>
+  <tr><td colspan="9" class="nota">ningún caso discordante: no hay información de cambio en esta métrica</td></tr>
+  <tr>
+    <td><code>atlas-owner</code></td>
+    <td>redundancy</td>
+    <td>sin cambio observable</td>
+    <td>cambio sin dirección evaluable</td>
+    <td>—</td>
+    <td>0</td>
+    <td>0</td>
+    <td>1.0000</td>
+    <td><span class="etiqueta">contenido</span></td>
+  </tr>
+  <tr><td colspan="9" class="nota">ningún caso discordante: no hay información de cambio en esta métrica</td></tr>
+  <tr>
+    <td><code>atlas-owner</code></td>
+    <td>source_coverage</td>
+    <td>sin cambio observable</td>
+    <td>cambio sin dirección evaluable</td>
+    <td>—</td>
+    <td>1</td>
+    <td>1</td>
+    <td>1.0000</td>
+    <td><span class="etiqueta">contenido</span></td>
+  </tr>
+  <tr>
+    <td><code>atlas-pending-work</code></td>
+    <td>hit_rate</td>
+    <td>sin cambio observable</td>
+    <td>cambio sin dirección evaluable</td>
+    <td>—</td>
+    <td>1</td>
+    <td>1</td>
+    <td>1.0000</td>
+    <td><span class="etiqueta">contenido</span></td>
+  </tr>
+  <tr><td colspan="9" class="nota">ningún caso discordante: no hay información de cambio en esta métrica</td></tr>
+  <tr>
+    <td><code>atlas-pending-work</code></td>
+    <td>ndcg_at_k</td>
+    <td>sin cambio observable</td>
+    <td>cambio sin dirección evaluable</td>
+    <td>—</td>
+    <td>1</td>
+    <td>1</td>
+    <td>1.0000</td>
+    <td><span class="etiqueta">contenido</span></td>
+  </tr>
+  <tr><td colspan="9" class="nota">ningún caso discordante: no hay información de cambio en esta métrica</td></tr>
+  <tr>
+    <td><code>atlas-pending-work</code></td>
+    <td>precision_at_k</td>
+    <td>sin cambio observable</td>
+    <td>cambio sin dirección evaluable</td>
+    <td>—</td>
+    <td>0.2</td>
+    <td>0.2</td>
+    <td>1.0000</td>
+    <td><span class="etiqueta">contenido</span></td>
+  </tr>
+  <tr><td colspan="9" class="nota">ningún caso discordante: no hay información de cambio en esta métrica</td></tr>
+  <tr>
+    <td><code>atlas-pending-work</code></td>
+    <td>recall_at_k</td>
+    <td>sin cambio observable</td>
+    <td>cambio sin dirección evaluable</td>
+    <td>—</td>
+    <td>1</td>
+    <td>1</td>
+    <td>1.0000</td>
+    <td><span class="etiqueta">contenido</span></td>
+  </tr>
+  <tr>
+    <td><code>atlas-pending-work</code></td>
+    <td>reciprocal_rank</td>
+    <td>sin cambio observable</td>
+    <td>cambio sin dirección evaluable</td>
+    <td>—</td>
+    <td>1</td>
+    <td>1</td>
+    <td>1.0000</td>
+    <td><span class="etiqueta">contenido</span></td>
+  </tr>
+  <tr><td colspan="9" class="nota">ningún caso discordante: no hay información de cambio en esta métrica</td></tr>
+  <tr>
+    <td><code>atlas-pending-work</code></td>
+    <td>redundancy</td>
+    <td>sin cambio observable</td>
+    <td>cambio sin dirección evaluable</td>
+    <td>—</td>
+    <td>0</td>
+    <td>0</td>
+    <td>1.0000</td>
+    <td><span class="etiqueta">contenido</span></td>
+  </tr>
+  <tr><td colspan="9" class="nota">ningún caso discordante: no hay información de cambio en esta métrica</td></tr>
+  <tr>
+    <td><code>atlas-pending-work</code></td>
+    <td>source_coverage</td>
+    <td>sin cambio observable</td>
+    <td>cambio sin dirección evaluable</td>
+    <td>—</td>
+    <td>1</td>
+    <td>1</td>
+    <td>1.0000</td>
+    <td><span class="etiqueta">contenido</span></td>
+  </tr>
+  <tr>
+    <td><code>atlas-uptime-target</code></td>
+    <td>hit_rate</td>
+    <td>sin cambio observable</td>
+    <td>cambio sin dirección evaluable</td>
+    <td>—</td>
+    <td>1</td>
+    <td>1</td>
+    <td>1.0000</td>
+    <td><span class="etiqueta">contenido</span></td>
+  </tr>
+  <tr><td colspan="9" class="nota">ningún caso discordante: no hay información de cambio en esta métrica</td></tr>
+  <tr>
+    <td><code>atlas-uptime-target</code></td>
+    <td>ndcg_at_k</td>
+    <td>sin cambio observable</td>
+    <td>cambio sin dirección evaluable</td>
+    <td>—</td>
+    <td>1</td>
+    <td>1</td>
+    <td>1.0000</td>
+    <td><span class="etiqueta">contenido</span></td>
+  </tr>
+  <tr><td colspan="9" class="nota">ningún caso discordante: no hay información de cambio en esta métrica</td></tr>
+  <tr>
+    <td><code>atlas-uptime-target</code></td>
+    <td>precision_at_k</td>
+    <td>sin cambio observable</td>
+    <td>cambio sin dirección evaluable</td>
+    <td>—</td>
+    <td>0.2</td>
+    <td>0.2</td>
+    <td>1.0000</td>
+    <td><span class="etiqueta">contenido</span></td>
+  </tr>
+  <tr><td colspan="9" class="nota">ningún caso discordante: no hay información de cambio en esta métrica</td></tr>
+  <tr>
+    <td><code>atlas-uptime-target</code></td>
+    <td>recall_at_k</td>
+    <td>sin cambio observable</td>
+    <td>cambio sin dirección evaluable</td>
+    <td>—</td>
+    <td>1</td>
+    <td>1</td>
+    <td>1.0000</td>
+    <td><span class="etiqueta">contenido</span></td>
+  </tr>
+  <tr>
+    <td><code>atlas-uptime-target</code></td>
+    <td>reciprocal_rank</td>
+    <td>sin cambio observable</td>
+    <td>cambio sin dirección evaluable</td>
+    <td>—</td>
+    <td>1</td>
+    <td>1</td>
+    <td>1.0000</td>
+    <td><span class="etiqueta">contenido</span></td>
+  </tr>
+  <tr><td colspan="9" class="nota">ningún caso discordante: no hay información de cambio en esta métrica</td></tr>
+  <tr>
+    <td><code>atlas-uptime-target</code></td>
+    <td>redundancy</td>
+    <td>sin cambio observable</td>
+    <td>cambio sin dirección evaluable</td>
+    <td>—</td>
+    <td>0</td>
+    <td>0</td>
+    <td>1.0000</td>
+    <td><span class="etiqueta">contenido</span></td>
+  </tr>
+  <tr><td colspan="9" class="nota">ningún caso discordante: no hay información de cambio en esta métrica</td></tr>
+  <tr>
+    <td><code>atlas-uptime-target</code></td>
+    <td>source_coverage</td>
+    <td>sin cambio observable</td>
+    <td>cambio sin dirección evaluable</td>
+    <td>—</td>
+    <td>1</td>
+    <td>1</td>
+    <td>1.0000</td>
+    <td><span class="etiqueta">contenido</span></td>
+  </tr>
+</table>
+</div>
+
+
+<!-- 6. JUEZ -->
+
+<!-- 7. MANIFIESTO -->
+<h2>Manifiesto de la tirada candidata</h2>
+<details>
+  <summary>Instrumentos, huellas y parámetros (2 instrumentos)</summary>
+  <pre><code>{
+  &#34;broker_base_url&#34;: null,
+  &#34;broker_contract&#34;: {
+    &#34;auxiliary_invocations&#34;: true,
+    &#34;auxiliary_invocations_optout&#34;: false,
+    &#34;canonical_artifacts&#34;: false,
+    &#34;invocation_contract&#34;: false,
+    &#34;prompt_compression_echo&#34;: false,
+    &#34;version&#34;: null
+  },
+  &#34;broker_version&#34;: null,
+  &#34;created_at&#34;: &#34;2026-11-18T21:22:46.605386Z&#34;,
+  &#34;fixtures&#34;: {
+    &#34;snapshot&#34;: &#34;104aab3e2c0ffc37b465539545ecf8c6d6a46a5d0864d8f616e7d65bebb7481d&#34;
+  },
+  &#34;instruments&#34;: [
+    {
+      &#34;detail&#34;: &#34;&#34;,
+      &#34;hash&#34;: &#34;89bdf2d876a1f3ad0e7f1ada7ed1a1f9d7df3882f28b0187f7db6b0ebfbdb72b&#34;,
+      &#34;id&#34;: &#34;retrieval-benchmark-metrics&#34;,
+      &#34;kind&#34;: &#34;evaluator&#34;,
+      &#34;version&#34;: &#34;retrieval-benchmark-report.v1&#34;
+    },
+    {
+      &#34;detail&#34;: &#34;&#34;,
+      &#34;hash&#34;: &#34;5&#34;,
+      &#34;id&#34;: &#34;retrieval-depth&#34;,
+      &#34;kind&#34;: &#34;parameter&#34;,
+      &#34;version&#34;: &#34;1&#34;
+    }
+  ],
+  &#34;missing_guarantees&#34;: [
+    &#34;Tratamiento importado: Model Drift no ejecutó ni observó el proceso que produjo el artefacto.&#34;,
+    &#34;Benchmark determinista sin repeticiones estocásticas; la validez externa depende de la suite.&#34;
+  ],
+  &#34;model_drift_version&#34;: &#34;0.4.7&#34;,
+  &#34;models&#34;: [
+    {
+      &#34;deployment&#34;: &#34;external-treatment&#34;,
+      &#34;fingerprint&#34;: {
+        &#34;components&#34;: {}
+      },
+      &#34;key&#34;: &#34;R4&#34;,
+      &#34;model&#34;: &#34;R4&#34;,
+      &#34;provider&#34;: &#34;local-ai-lab&#34;
+    }
+  ],
+  &#34;notes&#34;: [
+    &#34;Artefacto externo verificado sha256:7e877df27a52119c8ed28985b1e5ac742c3e774aff1a3a72d36247d08c5b33d0&#34;
+  ],
+  &#34;policy_hash&#34;: null,
+  &#34;repetitions&#34;: 1,
+  &#34;reproducibility&#34;: {
+    &#34;determinismo_observado&#34;: &#34;no_evaluado&#34;,
+    &#34;determinismo_solicitado&#34;: false,
+    &#34;reproducibilidad_exacta&#34;: &#34;no_demostrada&#34;,
+    &#34;seed_fijada&#34;: false
+  },
+  &#34;requested_params&#34;: {},
+  &#34;run_id&#34;: &#34;exp-r4-coordinator&#34;,
+  &#34;suite_hash&#34;: &#34;a5f3b4523f511a5a36fdc9f93b54d5aac644b53d9bba3cb810c48d40e6af6997&#34;,
+  &#34;suite_id&#34;: &#34;local-ai-lab-controlled-atlas&#34;,
+  &#34;suite_path&#34;: null,
+  &#34;suite_version&#34;: &#34;1&#34;
+}</code></pre>
+</details>
+
+<p class="nota">Model_Drift · las palabras «mejora» y «regresión» solo aparecen sobre casos con
+evidencia evaluativa; el resto se informa como «cambio sin dirección evaluable».</p>

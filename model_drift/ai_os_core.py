@@ -33,6 +33,8 @@ ENV_TOKEN = "MODEL_DRIFT_CORE_TOKEN"
 MIN_CASES_CERTIFIED = 3
 CERTIFIED_FROM = 0.8
 REJECTED_BELOW = 0.5
+#: Proporción mínima de repeticiones con salida para poder certificar.
+MIN_EXECUTION_CERTIFIED = 0.8
 #: Un salto para el monitor de Core nunca debe hacer esperar a la tirada.
 HOP_TIMEOUT_SECONDS = 3.0
 
@@ -144,22 +146,46 @@ class CoreClient:
         except Exception:  # noqa: BLE001 — el monitor es secundario: jamás para una tirada
             pass
 
-    def publish_certifications(self, db: Database, suite_id: str, model_keys: list[str]) -> list[str]:
-        """Publica el veredicto de cada modelo sobre la suite. Devuelve los avisos."""
+    def publish_certifications(
+        self, db: Database, suite_id: str, suite_hash: str | None, model_keys: list[str]
+    ) -> list[str]:
+        """Publica el veredicto de cada modelo sobre la suite. Devuelve los avisos.
+
+        Un caso sin ninguna salida cuenta como NO superado, y el modelo tiene que haber
+        respondido en al menos el 80 % de las repeticiones: antes un modelo que daba
+        timeout en la mayoría de casos salía CERTIFIED (auditoría 18-nov, H-24). Solo se
+        agregan tiradas de la misma versión de la suite (`suite_hash`).
+        """
         avisos = []
+        # Solo tiradas 0.5.0+ (las que miden execution_success_rate): las anteriores mezclan
+        # fallos en sus métricas y certificaban modelos que no respondían (revisión 19-nov, R-5).
+        filtro_hash = (" AND r.suite_hash = ?" if suite_hash else "") + (
+            " AND EXISTS (SELECT 1 FROM case_result e WHERE e.run_id = r.run_id"
+            " AND e.metric = 'execution_success_rate')"
+        )
         for model_key in model_keys:
+            params: tuple[str, ...] = (model_key, suite_id, suite_hash) if suite_hash else (model_key, suite_id)
             fila = db.query_one(
-                """SELECT COUNT(DISTINCT cr.run_id) AS runs,
-                          SUM(CASE WHEN cr.is_not_applicable = 0 AND cr.case_score IS NOT NULL
-                                   THEN 1 ELSE 0 END) AS applicable,
-                          AVG(CASE WHEN cr.is_not_applicable = 0 THEN cr.case_score END) AS mean_pass
+                f"""SELECT COUNT(DISTINCT cr.run_id) AS runs,
+                          SUM(CASE WHEN cr.is_not_applicable = 0 THEN 1 ELSE 0 END) AS applicable,
+                          AVG(CASE WHEN cr.is_not_applicable = 0 THEN COALESCE(cr.case_score, 0) END) AS mean_pass
                    FROM case_result cr JOIN run r USING (run_id)
-                   WHERE cr.metric = 'pass_rate' AND r.status != 'failed' AND cr.model_key = ? AND r.suite_id = ?""",
-                (model_key, suite_id),
+                   WHERE cr.metric = 'pass_rate' AND r.status IN ('completed', 'aborted')
+                     AND cr.model_key = ? AND r.suite_id = ?{filtro_hash}""",
+                params,
+            )
+            ejecucion = db.query_one(
+                f"""SELECT AVG(cr.case_score) AS mean_exec
+                   FROM case_result cr JOIN run r USING (run_id)
+                   WHERE cr.metric = 'execution_success_rate' AND r.status IN ('completed', 'aborted')
+                     AND cr.model_key = ? AND r.suite_id = ?{filtro_hash}""",
+                params,
             )
             if fila is None or not fila["runs"]:
                 continue
-            verdict = verdict_for(int(fila["applicable"] or 0), fila["mean_pass"])
+            verdict = verdict_for(
+                int(fila["applicable"] or 0), fila["mean_pass"], ejecucion["mean_exec"] if ejecucion else None
+            )
             try:
                 self._post("/api/v1/certifications", {
                     "model_id": model_key, "capability_id": f"suite:{suite_id}", "version": "1",
@@ -183,8 +209,10 @@ class CoreClient:
         return resultado
 
 
-def verdict_for(applicable: int, mean_pass: float | None) -> str:
-    if applicable >= MIN_CASES_CERTIFIED and mean_pass is not None and mean_pass >= CERTIFIED_FROM:
+def verdict_for(applicable: int, mean_pass: float | None, mean_exec: float | None = None) -> str:
+    """CERTIFIED exige acierto Y respuesta: un modelo que no contesta no se certifica."""
+    ejecuta = mean_exec is None or mean_exec >= MIN_EXECUTION_CERTIFIED
+    if applicable >= MIN_CASES_CERTIFIED and mean_pass is not None and mean_pass >= CERTIFIED_FROM and ejecuta:
         return "CERTIFIED"
     if applicable >= 1 and mean_pass is not None and mean_pass < REJECTED_BELOW:
         return "REJECTED"

@@ -1,0 +1,15 @@
+tirada A: run-20261118-210947-cdc6b1 status=completed invocaciones=10 fallidas=0 coste=0.0 exclusión_viva=True
+  reproducibilidad: ['Semilla fijada: sí.', 'Determinismo solicitado: sí.', 'Determinismo observado: NO. Misma semilla, salidas distintas: es lo normal y no invalida la medición.', 'Reproducibilidad exacta: NO demostrada. No se ha reproducido ninguna tirada anterior.']
+  garantías ausentes: []
+tirada B: run-20261118-211341-4241f6 status=completed invocaciones=10 fallidas=0 coste=0.0 exclusión_viva=True
+  reproducibilidad: ['Semilla fijada: sí.', 'Determinismo solicitado: sí.', 'Determinismo observado: NO. Misma semilla, salidas distintas: es lo normal y no invalida la medición.', 'Reproducibilidad exacta: NO demostrada. No se ha reproducido ninguna tirada anterior.']
+  garantías ausentes: []
+comparable: True | veredicto: pass | Sin cambios relevantes según la política aplicada.
+  abstencion-01 cost_usd: sin_cambio_observable/sin_direccion base=0.0 cand=0.0
+  brevedad-01 cost_usd: sin_cambio_observable/sin_direccion base=0.0 cand=0.0
+  abstencion-01 latency_ms: sin_cambio_observable/sin_direccion base=482.359 cand=486.947
+  brevedad-01 latency_ms: sin_cambio_observable/sin_direccion base=1003.625 cand=1006.5980000000001
+  abstencion-01 output_tokens: sin_cambio_observable/sin_direccion base=9.0 cand=9.0
+  brevedad-01 output_tokens: sin_cambio_observable/sin_direccion base=23.0 cand=23.0
+  abstencion-01 pass_rate: sin_cambio_observable/sin_direccion base=1.0 cand=1.0
+  brevedad-01 pass_rate: sin_cambio_observable/sin_direccion base=1.0 cand=1.0

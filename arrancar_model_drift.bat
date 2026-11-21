@@ -66,6 +66,7 @@ echo Abriendo la ventana de Model_Drift...
 rem pythonw.exe: sin ventana de consola detras de la aplicacion. Si no existiera
 rem (instalaciones minimas de Python), se cae a python.exe, que funciona igual
 rem pero deja una consola abierta.
+echo Si usas lector de pantalla, la via accesible es: model_drift.bat interactivo
 if exist ".venv\Scripts\pythonw.exe" (
   start "" ".venv\Scripts\pythonw.exe" -m model_drift.gui
 ) else (

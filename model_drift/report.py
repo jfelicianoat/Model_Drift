@@ -70,9 +70,39 @@ def direction_label(outcome: ComparisonOutcome) -> str:
     """Única vía por la que una dirección llega al informe.
 
     Sin evidencia no hay palabra: `sin_direccion` nunca se traduce por algo que
-    suene a juicio de calidad.
+    suene a juicio de calidad. Y sin cambio tampoco hay «cambio sin dirección»:
+    se escribe «—» (auditoría 18-nov, H-18).
     """
+    if (
+        outcome.change_direction is ChangeDirection.sin_direccion
+        and outcome.change_status is not ChangeStatus.cambio_significativo
+    ):
+        return "—"
     return DIRECTION_LABELS[outcome.change_direction]
+
+
+def status_label(outcome: ComparisonOutcome) -> str:
+    """El estado en palabras; un caso «no aplica» no se rotula como indeterminado."""
+    if any(nota.startswith("no aplica") for nota in outcome.notes):
+        return "no aplica"
+    return STATUS_LABELS[outcome.change_status]
+
+
+def orden_de_gravedad(outcome: ComparisonOutcome) -> tuple[int, str, str]:
+    """Lo grave primero: un fallo nuevo o una regresión no pueden quedar bajo filas sin cambio."""
+    if outcome.change_status is ChangeStatus.fallo_nuevo:
+        rango = 0
+    elif outcome.is_actionable:
+        rango = 1
+    elif outcome.is_regression:
+        rango = 2
+    elif outcome.change_status is ChangeStatus.cambio_significativo:
+        rango = 3
+    elif outcome.change_status is ChangeStatus.indeterminado:
+        rango = 4
+    else:
+        rango = 5
+    return rango, outcome.case_id, outcome.metric
 
 
 _ESTILO = """<style>
@@ -298,19 +328,13 @@ def render_comparison(
     filas = [
         {
             "outcome": outcome,
-            "estado": STATUS_LABELS[outcome.change_status],
+            "estado": status_label(outcome),
             "direccion": direction_label(outcome),
             "evidencia": outcome.evidence_kind.value if outcome.evidence_kind else "—",
         }
         for outcome in sorted(
             informe.outcomes,
-            key=lambda item: (
-                # Lo accionable primero: una regresión relevante no puede quedar
-                # sepultada bajo cuarenta filas sin cambios.
-                0 if item.is_actionable else 1 if item.is_regression else 2,
-                item.case_id,
-                item.metric,
-            ),
+            key=orden_de_gravedad,
         )
     ]
     reproducibilidad = manifest.reproducibility.declare() if manifest else []
@@ -362,6 +386,33 @@ def render_text_summary(informe: ComparisonReport) -> str:
         f"indeterminados {informe.n_indeterminate} · no aplicables {informe.n_not_applicable}"
     )
 
+    caidos = sorted({item.case_id for item in informe.by_status(ChangeStatus.fallo_nuevo)})
+    if caidos:
+        lineas.append("")
+        lineas.append("Casos que DEJARON DE RESPONDER (fallo de ejecución, no de calidad):")
+        for case_id in caidos:
+            nota = next((n for o in informe.outcomes if o.case_id == case_id
+                         and o.change_status is ChangeStatus.fallo_nuevo for n in o.notes), "")
+            lineas.append(f"  - {case_id}: {nota}")
+
+    indeterminados: dict[str, str] = {}
+    for resultado in informe.by_status(ChangeStatus.indeterminado):
+        if resultado.case_id not in indeterminados and not any(n.startswith("no aplica") for n in resultado.notes):
+            indeterminados[resultado.case_id] = resultado.notes[0] if resultado.notes else "sin motivo registrado"
+    if indeterminados:
+        lineas.append("")
+        lineas.append("Casos indeterminados y por qué:")
+        for case_id, motivo in sorted(indeterminados.items()):
+            lineas.append(f"  - {case_id}: {motivo}")
+    no_aplican = sorted({
+        (fila.case_id, nota) for fila in informe.outcomes for nota in fila.notes if nota.startswith("no aplica")
+    })
+    if no_aplican:
+        lineas.append("")
+        lineas.append("Casos que no aplican (no cuentan como indeterminados):")
+        for case_id, nota in no_aplican:
+            lineas.append(f"  - {case_id}: {nota}")
+
     accionables = informe.actionable()
     if accionables:
         lineas.append("")
@@ -393,6 +444,11 @@ def render_text_summary(informe: ComparisonReport) -> str:
             f"{metrics.system1_pairs} pares enviados · {metrics.regression_candidates} candidatos sobre umbral · "
             f"{metrics.deep_analysis_executed} análisis ejecutados · {metrics.fallbacks} fallbacks.",
         ])
+        sin_juicio = [a for a in review.assessments if a.source == "fallback"]
+        if review.assessments and len(sin_juicio) == len(review.assessments):
+            motivos = ", ".join(sorted({a.reason_code or "sin motivo" for a in sin_juicio}))
+            lineas.append(f"  AVISO: System 1 no aportó ningún juicio ({len(sin_juicio)}/{len(sin_juicio)} pares "
+                          f"en fallback: {motivos}). Revisa el proveedor System 1 del Broker.")
         for item in review.assessments:
             pending = " · análisis pendiente" if item.deep_analysis_required and not item.deep_analysis_executed else ""
             lineas.append(f"  - {item.case_id}: {item.classification} · {item.priority}{pending} "

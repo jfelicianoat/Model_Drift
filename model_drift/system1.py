@@ -41,6 +41,16 @@ CRITERIA = {
 }
 
 
+def _compacto(valor: Any) -> Any:
+    """Quita vacíos ({} [] "" None): el proveedor System 1 tiene poca ventana (revisión 19-nov, R-8)."""
+    if isinstance(valor, dict):
+        limpio = {k: _compacto(v) for k, v in valor.items()}
+        return {k: v for k, v in limpio.items() if v not in ({}, [], "", None)}
+    if isinstance(valor, list):
+        return [_compacto(v) for v in valor]
+    return valor
+
+
 def _payload(
     case: Case, baseline: str, candidate: str, audit: SemanticAssessment, config: System1Config,
 ) -> dict[str, Any]:
@@ -51,7 +61,7 @@ def _payload(
         "criteria": CRITERIA,
         "instructions": INSTRUCTIONS,
         "cloud_allowed": config.cloud_allowed,
-        "input": {
+        "input": _compacto({
             "messages": [message.model_dump() for message in case.messages],
             "context": case.context.model_dump(),
             "expectations": {
@@ -62,7 +72,7 @@ def _payload(
             "baseline_output": baseline,
             "candidate_output": candidate,
             "deterministic_checks": audit.deterministic_checks,
-        },
+        }),
     }
     if config.threshold_profile is not None:
         payload["threshold_profile"] = config.threshold_profile

@@ -1,0 +1,25 @@
+contadores: {'provider:ollama_system1': 5, 'error:MODEL_CAPABILITY_MISMATCH': 5, 'use_case:model_drift_semantic': 2, 'provider:laya_mcp': 1, 'error:INPUT_TOO_LARGE': 1}
+eventos recientes: 16
+de model_drift_semantic: 4
+  {"event": "system1.call", "use_case": "model_drift_semantic"}
+  {"event": "system1.attempt", "use_case": "model_drift_semantic", "provider": "ollama_system1", "model": "nimble:latest", "latency_ms": 0.042, "reason_code": "MODEL_CAPABILITY_MISMATCH", "tokens_input": null, "tokens_output": null, "score_source": null, "confidence": null, "fallback_used": false, "targeted": false}
+  {"event": "system1.attempt", "use_case": "model_drift_semantic", "provider": "laya_mcp", "model": "multilingual", "latency_ms": 0.04, "reason_code": "INPUT_TOO_LARGE", "tokens_input": null, "tokens_output": null, "score_source": null, "confidence": null, "fallback_used": true, "targeted": false}
+  {"event": "system1.fallback", "use_case": "model_drift_semantic", "latency_ms": 0.35, "provider": "laya_mcp", "model": "multilingual", "fallback_used": true, "reason_code": "INPUT_TOO_LARGE"}
+
+A choice (como Model_Drift): HTTP 200 accepted=True reason=MODEL_CAPABILITY_MISMATCH decision=regression_candidate provider=laya_mcp/convaiinnovations/laya/multilingual
+   intento: {'provider': 'ollama_system1', 'model': 'nimble:latest', 'reason_code': 'MODEL_CAPABILITY_MISMATCH', 'accepted': None}
+   intento: {'provider': 'laya_mcp', 'model': 'convaiinnovations/laya/multilingual', 'reason_code': None, 'accepted': None}
+
+B binary: HTTP 200 accepted=True reason=MODEL_CAPABILITY_MISMATCH decision=False provider=laya_mcp/convaiinnovations/laya/multilingual
+   intento: {'provider': 'ollama_system1', 'model': 'nimble:latest', 'reason_code': 'MODEL_CAPABILITY_MISMATCH', 'accepted': None}
+   intento: {'provider': 'laya_mcp', 'model': 'convaiinnovations/laya/multilingual', 'reason_code': None, 'accepted': None}
+
+opciones que pide Model_Drift: ['equivalent', 'changed_but_not_regression', 'regression_candidate', 'uncertain']
+
+C target nimble choice: accepted=False reason=MODEL_CAPABILITY_MISMATCH decision=None conf=None
+   intento: {'provider': 'ollama_system1', 'model': 'nimble:latest', 'reason_code': 'MODEL_CAPABILITY_MISMATCH', 'score_source': None}
+
+C target nimble binary: accepted=False reason=MODEL_CAPABILITY_MISMATCH decision=None conf=None
+   intento: {'provider': 'ollama_system1', 'model': 'nimble:latest', 'reason_code': 'MODEL_CAPABILITY_MISMATCH', 'score_source': None}
+
+Comprobación 2026-11-19 05:35: accepted=False reason=MODEL_CAPABILITY_MISMATCH intentos=['MODEL_CAPABILITY_MISMATCH']

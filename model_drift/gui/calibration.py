@@ -7,7 +7,7 @@ from pathlib import Path
 from tkinter import filedialog, messagebox
 
 from model_drift.calibration.models import CalibrationPlan, CalibrationReport, EvaluationTarget
-from model_drift.calibration.runner import export_distilled, run_calibration, save_artifacts
+from model_drift.calibration.runner import export_distilled, revalidate_changed, run_calibration, save_artifacts
 from model_drift.db import Database
 from model_drift.gui.base import VentanaBase
 from model_drift.gui.comunes import Mensaje
@@ -56,6 +56,37 @@ class CalibrationMixin(VentanaBase):
 
         self.estado.set("Probando System 1…")
         self._escribir(self.cal_summary, "Probando System 1…\n")
+        self._en_hilo(work)
+
+    def revalidar_system1(self) -> None:
+        """Repite las calibraciones vigentes cuya huella cambió. Antes lo hacía «Consultar catálogo»."""
+        if self._ocupado():
+            return
+        if not messagebox.askyesno(
+            "Revalidar System 1",
+            "Se repetirán las calibraciones vigentes cuyo modelo (alumno o maestro) haya cambiado de "
+            "huella en el catálogo. Cada una vuelve a invocar al maestro y al alumno en el Broker.\n\n"
+            "¿Continuar? Puedes cancelar con «Cancelar».",
+            parent=self,
+        ):
+            return
+        broker_url, token = self._credenciales()
+        self.cancelar.clear()
+
+        def work() -> Mensaje:
+            with self._cliente(broker_url, token) as client, Database(self.config_app.database) as db:
+                client.catalog(refresh=True)
+                reports = revalidate_changed(
+                    client, db, self.config_app.reports_dir, cancel=self.cancelar,
+                    progress=lambda text: self.cola.put(Mensaje("log_cal", text)),
+                )
+            if reports:
+                report = reports[-1]
+                return Mensaje("calibration", (report, Path(report.artifact_html_path or "")))
+            return Mensaje("log_cal", "Ningún plan vigente ha cambiado de huella: nada que repetir.")
+
+        self.estado.set("Revalidando System 1…")
+        self._escribir(self.cal_summary, "Comprobando huellas de los planes vigentes…\n")
         self._en_hilo(work)
 
     def _avance_calibracion(self, texto: str) -> None:

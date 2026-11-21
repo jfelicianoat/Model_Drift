@@ -52,6 +52,7 @@ class CatalogoMixin(TransporteBroker):
                 "auxiliary_optout": self.supports_auxiliary_optout,
             }
 
+        self.capabilities_read = True
         self.contract_version = str(capacidades.get("contract_version") or "") or None
         # `seed` no tiene bandera propia: llegó en 2.9 junto a las que sí la
         # tienen, así que su presencia se infiere de la versión anunciada.
@@ -59,6 +60,7 @@ class CatalogoMixin(TransporteBroker):
             _version(self.contract_version) >= (2, 9)
         )
         self.config.supports_learning_exclusion = bool(capacidades.get("exclude_from_model_learning"))
+        self.learning_exclusion_announced = self.config.supports_learning_exclusion
         self.supports_invocation_telemetry = bool(capacidades.get("invocation_telemetry"))
 
         # --- Contrato 2.10 --------------------------------------------------

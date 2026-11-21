@@ -21,6 +21,9 @@ seed: 1234
 timeout_seconds: 300
 poll_interval_seconds: 2.0
 
+# Con AI OS Core instalado se usa aunque no haya core_url; core_enabled: false lo apaga.
+# core_enabled: true
+
 # Ejecutar código generado por un modelo es una decisión del operador.
 allow_code_execution: false
 # El Broker 2.9 ya admite excluir el tráfico de medición de su router
